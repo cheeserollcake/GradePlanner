@@ -2,12 +2,12 @@
 <html lang="ko">
 <head>
   <script>window.__GP_PAGE__ = 'p10';</script>
-  <script src="../assets/js/fb-boot.js?v=20261201g"></script>
+  <script src="../assets/js/fb-boot.js?v=20261201h"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201g">
-  <script src="../assets/js/gp-icons.js?v=20261201g"></script>
-  <script src="../assets/js/firebase-config.js?v=20261201g"></script>
-  <script src="../assets/js/gas-shim.js?v=20261201g"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201h">
+  <script src="../assets/js/gp-icons.js?v=20261201h"></script>
+  <script src="../assets/js/firebase-config.js?v=20261201h"></script>
+  <script src="../assets/js/gas-shim.js?v=20261201h"></script>
 
   
   <meta charset="UTF-8">
@@ -19,7 +19,7 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     #zoom-zone { touch-action: none; }
   </style>
-<link rel="stylesheet" href="../assets/css/lock.css?v=20261201g"><script src="../assets/js/ext-viewer.js?v=20261109c"></script>  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261109c">
+<link rel="stylesheet" href="../assets/css/lock.css?v=20261201h"><script src="../assets/js/ext-viewer.js?v=20261109c"></script>  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261109c">
 </head>
 <body class="bg-gray-50 min-h-screen flex items-center justify-center relative font-sans m-0 p-0 overflow-hidden">
 
@@ -223,7 +223,7 @@
       v.innerHTML = '<img class="h-auto mx-auto" style="max-width:100%;max-height:' + extAvailH() + 'px;object-fit:contain" alt="내선번호" src="' + String(id).replace(/"/g, '&quot;') + '">';
     }
     // 화면에 남은 높이(스크롤 없이 한 화면에 보이도록)
-    function extAvailH() { const v = document.getElementById('ext-view'); return Math.max(240, Math.floor(window.innerHeight - v.getBoundingClientRect().top - 40)); }
+    function extAvailH() { const v = document.getElementById('ext-view'), r = v.getBoundingClientRect(), k = v.offsetWidth ? r.width / v.offsetWidth : 1; return Math.max(200, Math.floor((window.innerHeight - r.top) / (k || 1) - 40)); }   // 글씨 크기로 확대돼 있으면 그 배율로 나눔
     // PDF: 브라우저 PDF 도구(그리기·밑줄 등) 없이 그림처럼 보여 줌. 한 쪽이 화면 하나에 꼭 맞게 (pdf.js)
     let extPdfDoc = null, extPdfSrc = '';
     async function extPdf(id) {
@@ -231,8 +231,8 @@
       try {
         if (extPdfSrc !== id || !extPdfDoc) {
           v.innerHTML = '<p class="text-slate-400 py-10">PDF를 여는 중...</p>';
-          const pdfjs = await import('../assets/js/pdfjs/pdf.min.mjs?v=20261201g');
-          pdfjs.GlobalWorkerOptions.workerSrc = new URL('../assets/js/pdfjs/pdf.worker.min.mjs?v=20261201g', location.href).href;
+          const pdfjs = await import('../assets/js/pdfjs/pdf.min.mjs?v=20261201h');
+          pdfjs.GlobalWorkerOptions.workerSrc = new URL('../assets/js/pdfjs/pdf.worker.min.mjs?v=20261201h', location.href).href;
           let data; if (/^data:/.test(id)) { const b = atob(id.split(',')[1] || ''); data = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) data[i] = b.charCodeAt(i); } else data = new Uint8Array(await (await fetch(id)).arrayBuffer());
           extPdfDoc = await pdfjs.getDocument({ data }).promise; extPdfSrc = id;
         }
