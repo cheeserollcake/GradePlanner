@@ -248,7 +248,7 @@
       el = document.createElement('div'); el.id = 'gp-busy';
       el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.28);backdrop-filter:blur(1px)';
       el.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px 28px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;gap:12px;min-width:200px">' +
-        '<div style="width:42px;height:42px;border:4px solid #dfe8fd;border-top-color:#4f78f2;border-radius:50%;animation:gpspin .8s linear infinite"></div><div id="gp-busy-msg" style="font-size:14px;font-weight:600;color:#334155"></div></div>';
+        '<div style="width:42px;height:42px;border:4px solid #dfe8fd;border-top-color:#4f78f2;border-radius:50%;animation:gpspin .8s linear infinite"></div><div id="gp-busy-msg" style="font-size:0.875rem;font-weight:600;color:#334155"></div></div>';
       const st = document.createElement('style'); st.textContent = '@keyframes gpspin{to{transform:rotate(360deg)}}'; document.head.appendChild(st);
       el.addEventListener('keydown', (e) => e.preventDefault(), true); document.body.appendChild(el);
     }
@@ -638,7 +638,7 @@
       const n = spaces.length;
       const sepL = 'border-left:2px solid #94a3b8;';
       const hdr = DAYS5.map(([, d]) => '<th colspan="' + n + '" class="border p-1 bg-slate-100" style="' + sepL + '">' + d + '</th>').join('');
-      const sub2 = DAYS5.map(() => spaces.map((s, i) => '<th class="border p-0.5 leading-tight" style="font-size:10px;overflow-wrap:anywhere;word-break:break-all;background:' + colorOf(i, s) + ';' + (i === 0 ? sepL : '') + '"><div>' + esc(s) + '</div><input type="color" data-color="' + esc(s) + '" value="' + colorOf(i, s) + '" style="width:14px;height:12px;padding:0;border:0;background:transparent;cursor:pointer"></th>').join('')).join('');
+      const sub2 = DAYS5.map(() => spaces.map((s, i) => '<th class="border p-0.5 leading-tight" style="font-size:0.625rem;overflow-wrap:anywhere;word-break:break-all;background:' + colorOf(i, s) + ';' + (i === 0 ? sepL : '') + '"><div>' + esc(s) + '</div><input type="color" data-color="' + esc(s) + '" value="' + colorOf(i, s) + '" style="width:14px;height:12px;padding:0;border:0;background:transparent;cursor:pointer"></th>').join('')).join('');
       const body = times.map((t, p) => '<tr><td class="border bg-slate-50 font-semibold text-xs text-center" style="white-space:nowrap">' + esc(t) + '</td>' + DAYS5.map(([dk]) => spaces.map((s, i) => {
         const k = dk + '|' + t + '|' + s, on = !!cfg[semKey][k];
         return '<td class="border text-center p-0" style="' + (on ? 'background:' + colorOf(i, s) + ';' : '') + (i === 0 ? sepL : '') + '"><input type="checkbox" style="width:14px;height:14px" data-sem="' + semKey + '" data-k="' + esc(k) + '" data-sp="' + esc(s) + '" ' + (on ? 'checked' : '') + '></td>';
@@ -742,10 +742,11 @@
     // 공간 자동 배정 (개방 설정 아래)
     let autoUi = null;
     const drawAuto = () => { if (autoUi) autoUi.redraw(); };
-    view.innerHTML = '<div class="space-y-5"><div id="orphans"></div><div id="lists" class="grid md:grid-cols-2 gap-5"></div><div id="tables" class="space-y-5"></div><div id="autoSpace"></div></div>';
+    view.innerHTML = '<div class="space-y-5"><div id="orphans"></div><div id="lists" class="grid md:grid-cols-2 gap-5"></div><div id="tables" class="space-y-5"></div><div id="autoSpace"></div><div id="schoolSync"></div></div>';
     drawLists(); drawTables(); drawOrphans();
     if (window.GPAutoSpace) autoUi = await window.GPAutoSpace.render({ el: $('autoSpace'), toast, esc, BTN, BTN_P, BTN_G, INP, CARD, times,
       getSpaces: () => ({ gym: gym.map((x) => (x.orig || '').trim()).filter(Boolean), room: room.map((x) => (x.orig || '').trim()).filter(Boolean) }), getCfg: () => cfg });
+    if (window.GPSchoolSync) { try { await window.GPSchoolSync.render($('schoolSync'), { toast, esc, BTN, BTN_P, BTN_G, INP, CARD }); } catch (e) { console.error(e); } }   // 학교 특별실 앱 연동
   }
 
   // ================================================================ 4) 비밀번호 / 데이터 관리

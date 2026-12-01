@@ -4,29 +4,29 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>예산</title>
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261130a">
-  <script src="../assets/js/gp-icons.js?v=20261130a"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201d">
+  <script src="../assets/js/gp-icons.js?v=20261201d"></script>
   <script>window.__GP_PAGE__ = 'budget';</script>
-  <script src="../assets/js/fb-boot.js?v=20261130a"></script>
-  <script src="../assets/js/firebase-config.js?v=20261130a"></script>
-  <script src="../assets/js/gas-shim.js?v=20261130a"></script>
-  <script src="../assets/js/app-data.js?v=20261130a"></script>
-  <script src="../assets/js/dnd.js?v=20261130a"></script>
-  <script src="../assets/js/xlsx-lite.js?v=20261130a"></script>
-  <script src="../assets/js/gsheet-export.js?v=20261130a"></script>
+  <script src="../assets/js/fb-boot.js?v=20261201d"></script>
+  <script src="../assets/js/firebase-config.js?v=20261201d"></script>
+  <script src="../assets/js/gas-shim.js?v=20261201d"></script>
+  <script src="../assets/js/app-data.js?v=20261201d"></script>
+  <script src="../assets/js/dnd.js?v=20261201d"></script>
+  <script src="../assets/js/xlsx-lite.js?v=20261201d"></script>
+  <script src="../assets/js/gsheet-export.js?v=20261201d"></script>
   <style>
     body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; background:#f8fafc; }
     /* ---- 구글 스프레드시트 느낌의 표 ---- */
     #gridWrap { overflow:auto; max-height:70vh; background:#fff; border:1px solid #cbd5e1; border-radius:8px; }
-    table.sheet { border-collapse:separate; border-spacing:0; table-layout:fixed; font-size:14px; width:100%; }
+    table.sheet { border-collapse:separate; border-spacing:0; table-layout:fixed; font-size:0.875rem; width:100%; }
     .sheet th, .sheet td { border-right:1px solid #d9dde3; border-bottom:1px solid #d9dde3; padding:0; background:#fff; position:relative; }
     .sheet thead th { background:#f1f3f4; color:#5f6368; text-align:center; position:sticky; z-index:3; font-weight:400; }
-    .sheet thead tr.letters th { top:0; height:22px; font-size:12px; }
+    .sheet thead tr.letters th { top:0; height:22px; font-size:0.75rem; }
     .sheet thead tr.heads th { top:22px; height:32px; font-weight:700; color:#202124; background:#f8f9fa; border-bottom:2px solid #9aa0a6; }
-    .sheet .rn { width:68px; min-width:68px; background:#f1f3f4; color:#5f6368; text-align:center; font-size:12px; position:sticky; left:0; z-index:2; font-weight:400; }
+    .sheet .rn { width:68px; min-width:68px; background:#f1f3f4; color:#5f6368; text-align:center; font-size:0.75rem; position:sticky; left:0; z-index:2; font-weight:400; }
     .sheet thead .rn { z-index:4; }
     .sheet .rn .rtools { display:none; align-items:center; justify-content:center; gap:3px; height:32px; }
-    .sheet .rn .rtools > * { font-style:normal; font-size:13px; line-height:1; padding:2px; border-radius:4px; cursor:pointer; background:transparent; border:0; }
+    .sheet .rn .rtools > * { font-style:normal; font-size:0.8125rem; line-height:1; padding:2px; border-radius:4px; cursor:pointer; background:transparent; border:0; }
     .sheet .rn .rtools > *:hover { background:#dbe4f3; }
     .sheet .rn .grip { cursor:grab; color:#6b7280; letter-spacing:-2px; touch-action:none; -webkit-user-select:none; user-select:none; }
     @media (hover:none) {   /* 터치 화면: 마우스를 올릴 수 없으므로 줄 도구(이동·색·삭제)를 항상 보여 줌 */
@@ -48,7 +48,7 @@
     .pop { position:fixed; z-index:60; background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,.18); display:none; width:176px; flex-wrap:wrap; gap:6px; }
     .pop button.sw { width:30px; height:30px; border-radius:8px; border:2px solid #fff; box-shadow:0 0 0 1px #cbd5e1; }
     .pop button.sw:hover { box-shadow:0 0 0 2px #1a73e8; }
-    .pop button.none { width:100%; font-size:12px; padding:4px; border:1px solid #cbd5e1; border-radius:6px; color:#475569; }
+    .pop button.none { width:100%; font-size:0.75rem; padding:4px; border:1px solid #cbd5e1; border-radius:6px; color:#475569; }
     /* 행 색 (커서가 있는 행 강조보다 먼저 선언해 둠) */
     .sheet tbody tr.colored td { background:var(--rc); }
     .sheet tbody tr.colored td.calc { background:var(--rc); }
@@ -57,7 +57,7 @@
     .sheet input.cell.num { text-align:right; }
     .sheet td:focus-within { outline:2px solid #1a73e8; outline-offset:-2px; z-index:1; }
     .sheet td.calc { padding:4px 8px; text-align:right; background:#f8fafc; font-weight:600; height:32px; }
-    .sheet td.linkc a { position:absolute; right:6px; top:50%; transform:translateY(-50%); color:#1a73e8; font-size:12px; text-decoration:none; background:#fff; padding-left:2px; }
+    .sheet td.linkc a { position:absolute; right:6px; top:50%; transform:translateY(-50%); color:#1a73e8; font-size:0.75rem; text-decoration:none; background:#fff; padding-left:2px; }
     .sheet input.hcell { width:100%; height:32px; border:0; padding:4px 8px; background:transparent; outline:none; font:inherit; font-weight:700; text-align:center; color:#202124; }
     .sheet tfoot th, .sheet tfoot td { background:#f1f5f9; font-weight:700; padding:6px 8px; position:sticky; bottom:0; z-index:2; border-top:2px solid #9aa0a6; }
     .sheet tr.blank td { background:#fcfcfd; }
@@ -70,30 +70,30 @@
     .attbtn svg { display:block; }
     .attbtn:hover { opacity:1; background:#eef3fe; color:#4f78f2; }
     .attbtn.has { opacity:1; color:#4f78f2; background:#eef3fe; }   /* 첨부가 있을 때: 선명하게 */
-    .attbtn b { font-size:10px; color:#3a62dc; margin-left:1px; }
+    .attbtn b { font-size:0.625rem; color:#3a62dc; margin-left:1px; }
     td.attc input.cell { padding-right:46px; }
     .sheet select.cell { width:100%; height:32px; border:0; padding:0 18px 0 8px; background:transparent; font:inherit; color:#202124; outline:none; -webkit-appearance:none; appearance:none; cursor:pointer; text-overflow:ellipsis; }
-    .sheet td.selc::after { content:'▾'; position:absolute; right:7px; top:50%; transform:translateY(-50%); color:#9aa0a6; font-size:11px; pointer-events:none; }
+    .sheet td.selc::after { content:'▾'; position:absolute; right:7px; top:50%; transform:translateY(-50%); color:#9aa0a6; font-size:0.6875rem; pointer-events:none; }
     .sheet td.chkc { text-align:center; }
     .sheet td.chkc input { width:17px; height:17px; vertical-align:middle; accent-color:#4f78f2; cursor:pointer; margin:0; }
     #pickBody input:disabled { background:#f1f5f9; }
     .sheet input.cell.pick { cursor:pointer; }
-    .sheet input.cell.pick::placeholder { color:#9aa0a6; font-size:12px; }
+    .sheet input.cell.pick::placeholder { color:#9aa0a6; font-size:0.75rem; }
     .sheet input.cell[readonly]:not(.pick) { color:#64748b; }
     .sheet tr.addrow td { padding:5px 0; background:#fafbfc; border-bottom:1px solid #d9dde3; }
     .sheet .addin { position:sticky; left:0; text-align:center; }
-    .colx { position:absolute; right:2px; top:1px; font-size:11px; color:#9aa0a6; display:none; line-height:1; }
+    .colx { position:absolute; right:2px; top:1px; font-size:0.6875rem; color:#9aa0a6; display:none; line-height:1; }
     .sheet th:hover .colx { display:block; } .colx:hover { color:#b91c1c; }
     .ex-bar { flex:1 1 auto; min-width:40px; height:8px; border-radius:999px; background:rgba(255,255,255,.75); box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); overflow:hidden; margin-left:auto; }
   .ex-bar > i { display:block; height:100%; border-radius:999px; transition:width .5s ease; }
-  .ex-pct { flex-shrink:0; font-size:11px; font-weight:700; color:#475569; min-width:2.6em; text-align:right; }
+  .ex-pct { flex-shrink:0; font-size:0.6875rem; font-weight:700; color:#475569; min-width:2.6em; text-align:right; }
   .sup-cc .ex-bar { background:#f1f5f9; }
   @keyframes supShine { 0% { background-position:-150% 0; } 100% { background-position:250% 0; } }
   .sup-zero { background:linear-gradient(110deg,#fef08a 0%,#fde047 40%,#fffbeb 50%,#fde047 60%,#fef08a 100%) !important; background-size:250% 100% !important; animation:supShine 2.2s linear infinite; border-color:#facc15 !important; }
   @media (prefers-reduced-motion:reduce) { .sup-zero { animation:none; } }
 </style>
-  <link rel="stylesheet" href="../assets/css/lock.css?v=20261130a">
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261130a">
+  <link rel="stylesheet" href="../assets/css/lock.css?v=20261201d">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261201d">
 </head>
 <body class="px-4 md:px-6 pb-6 text-slate-800" style="padding-top:8px">
   <div class="max-w-7xl mx-auto space-y-4">
@@ -1040,7 +1040,7 @@ async function buildExportHow(how) {
 }
 function openExport() {
   const kind = kindOf(mode);
-  const opt = (v, t, d, on) => '<label style="display:flex;align-items:flex-start;gap:10px;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer"><input type="radio" name="howR" value="' + v + '"' + (on ? ' checked' : '') + ' style="margin-top:3px"><span><b style="font-size:14px">' + t + '</b><span style="display:block;font-size:12px;color:#64748b">' + d + '</span></span></label>';
+  const opt = (v, t, d, on) => '<label style="display:flex;align-items:flex-start;gap:10px;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer"><input type="radio" name="howR" value="' + v + '"' + (on ? ' checked' : '') + ' style="margin-top:3px"><span><b style="font-size:0.875rem">' + t + '</b><span style="display:block;font-size:0.75rem;color:#64748b">' + d + '</span></span></label>';
   const extra = kind.sem ? opt('orig', '원본', '화면 아래 표 그대로 (+ 학급별 사용액 시트)', true) + opt('submit', '제출용', '연번·품명·규격·수량·단위·예상단가·예상금액·관련교과·비고(링크) + 합계 줄') + opt('receive', '수령확인용', '연번·품명·규격·수량·단위·신청 학급') : '';
   const how = (box) => { const r = box.querySelector('input[name=howR]:checked'); return r ? r.value : 'orig'; };
   GPI.exportDialog({ title: (kind.sem ? '학습준비물 ' + kind.sem + '학기' : kind.name) + ' 내보내기', extra,

@@ -170,13 +170,13 @@
       const cell = 'display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;word-break:break-all;line-height:1.05;border-right:1px solid #e2e8f0;padding:0 1px;';
       const day = (d) => {
         const ymd = GP.ymd(d), hd = known.hol.get(ymd), out = d < a || d > b;
-        const head = '<div class="text-center font-bold rounded py-0.5 mb-1 ' + (hd ? 'text-red-500' : 'text-slate-600 bg-slate-100') + '" style="font-size:12px">' + (d.getMonth() + 1) + '/' + d.getDate() + (hd ? ' (휴)' : '') + '</div>';
-        if (hd) return '<div class="p-1 border-r">' + head + '<div class="text-center text-red-400 font-bold py-6" style="font-size:12px">휴일</div></div>';
-        if (out) return '<div class="p-1 border-r" style="opacity:.45">' + head + '<div class="text-center text-slate-400 py-6" style="font-size:12px">기간 밖</div></div>';
+        const head = '<div class="text-center font-bold rounded py-0.5 mb-1 ' + (hd ? 'text-red-500' : 'text-slate-600 bg-slate-100') + '" style="font-size:0.75rem">' + (d.getMonth() + 1) + '/' + d.getDate() + (hd ? ' (휴)' : '') + '</div>';
+        if (hd) return '<div class="p-1 border-r">' + head + '<div class="text-center text-red-400 font-bold py-6" style="font-size:0.75rem">휴일</div></div>';
+        if (out) return '<div class="p-1 border-r" style="opacity:.45">' + head + '<div class="text-center text-slate-400 py-6" style="font-size:0.75rem">기간 밖</div></div>';
         const vac = !inTerm(d);
-        const hrow = '<div style="display:grid;grid-template-columns:' + cols + ';height:30px;font-size:10px;font-weight:700;background:#e2e8f0;border-bottom:1px solid #cbd5e1"><div style="' + cell + '">교시</div>' +
+        const hrow = '<div style="display:grid;grid-template-columns:' + cols + ';height:30px;font-size:0.625rem;font-weight:700;background:#e2e8f0;border-bottom:1px solid #cbd5e1"><div style="' + cell + '">교시</div>' +
           sps.map((s) => '<div style="' + cell + 'background:' + colorOf(s) + '">' + esc(s) + '</div>').join('') + '</div>';
-        const rows = times.map((p) => '<div style="display:grid;grid-template-columns:' + cols + ';height:24px;font-size:11px;border-bottom:1px solid #e2e8f0"><div style="' + cell + 'font-weight:700;background:#fff">' + esc(p) + '</div>' +
+        const rows = times.map((p) => '<div style="display:grid;grid-template-columns:' + cols + ';height:24px;font-size:0.6875rem;border-bottom:1px solid #e2e8f0"><div style="' + cell + 'font-weight:700;background:#fff">' + esc(p) + '</div>' +
           sps.map((s) => { const k = ymd + '|' + p + '|' + s, m = mine.get(k), old = known.booked.get(k), open = !vac && isOpen(d, p, s);
             const bg = open || m || old ? 'background:' + colorOf(s) + ';' : 'background:#fff;';
             const txt = m ? '<b style="color:#1e1b4b">' + esc(m) + '</b>' : old ? '<span style="color:#64748b">' + esc(old) + '</span>' : '';

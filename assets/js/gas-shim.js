@@ -1330,18 +1330,20 @@
       (await getCol(def.col)).forEach((r) => {
         const d = toDate(r[def.d]), cls = str(r[def.c]).trim(); if (!d || !cls) return;
         const per = str(r[def.t]).trim(), name = str(r[def.n]).trim(); const k = source + '|' + ymd(d) + '|' + per + '|' + name;
-        let g = byPeriod.get(k); if (!g) { g = { source, date: ymd(d), per, course: name, list: [] }; byPeriod.set(k, g); }
+        let g = byPeriod.get(k); if (!g) { g = { source, date: ymd(d), per, course: name, list: [], low: true }; byPeriod.set(k, g); }
         if (g.list.indexOf(cls) < 0) g.list.push(cls);
+        if (!(source === 'add' && r.add_src === 'class')) g.low = false;   // low: 반별 일정 페이지에서 입력한 일정(시간표 배정에서 무시할 수 있음)
       });
     }
     const merged = new Map();
     byPeriod.forEach((g) => {
       const cls = g.list.sort(natural); const k = g.source + '|' + g.date + '|' + g.course + '|' + cls.join(',');
-      let m = merged.get(k); if (!m) { m = { source: g.source, date: g.date, course: g.course, classes: cls.join(', '), pers: [] }; merged.set(k, m); }
+      let m = merged.get(k); if (!m) { m = { source: g.source, date: g.date, course: g.course, classes: cls.join(', '), pers: [], low: true }; merged.set(k, m); }
+      if (!g.low) m.low = false;
       csvList(g.per).forEach((p) => { if (m.pers.indexOf(p) < 0) m.pers.push(p); });
       if (!csvList(g.per).length && m.pers.indexOf('') < 0) m.pers.push('');
     });
-    return [...merged.values()].map((m) => ({ date: m.date, classes: m.classes, periods: m.pers.sort(natural).join(', '), course: m.course, source: m.source }));
+    return [...merged.values()].map((m) => ({ date: m.date, classes: m.classes, periods: m.pers.sort(natural).join(', '), course: m.course, source: m.source, low: m.low }));
   }
   SERVER.getAllData = async function (isRefresh) {
     const page = (window.__GP_PAGE__ || '');
@@ -1390,12 +1392,47 @@
 
       const ops = [];
       if (action !== 'add') oldT.forEach((t) => { const k = key(t); if (!newKeys.has(k)) (byKey.get(k) || []).forEach((r) => ops.push({ type: 'delete', col: def.col, id: r._id })); });
+      // 반별 일정 페이지에서 입력한 강좌 일정은 add_src='class' 표시(관리자 › 시간표 배정의 '반별 일정 고려'를 끄면 무시). '관리자 일정'을 체크하면 표시 없음
+      const tag = source === 'add' && window.__GP_PAGE__ === 'p08' && newData ? (newData.important ? '' : 'class') : null;
       newT.forEach((t) => {
-        if (byKey.has(key(t))) return; const d = toDate(t.date);
-        ops.push({ type: 'set', col: def.col, id: newId(def.col), data: { [def.d]: toTS(d), [def.c]: t.cls, [def.t]: t.per, [def.n]: t.name } });
+        if (byKey.has(key(t))) { if (tag !== null) byKey.get(key(t)).forEach((r) => { if ((r.add_src || '') !== tag) ops.push({ type: 'update', col: def.col, id: r._id, data: { add_src: tag || DELETE } }); }); return; }
+        const d = toDate(t.date);
+        ops.push({ type: 'set', col: def.col, id: newId(def.col), data: Object.assign({ [def.d]: toTS(d), [def.c]: t.cls, [def.t]: t.per, [def.n]: t.name }, tag ? { add_src: tag } : {}) });
       });
       await commit(ops); invalidate(def.col);
       return { success: true, rawEvents: await groupedEvents() };
+    } catch (e) { return { success: false, error: e.toString() }; }
+  };
+
+  // 반별 일정 › 이름 정리(관리자): 지금 학년도 강좌 일정 이름 목록 / 여러 이름을 한 이름으로 바꾸기
+  SERVER.listCourseNames = async function () {
+    if (!hasLevel('admin')) return { success: false, error: '관리자 비밀번호를 먼저 입력해 주세요.' };
+    fresh(); const g = await loadGeneral(), sp = yearSpan(g.year); const cnt = {}, low = {};
+    (await getCol('data_add_timetable')).forEach((r) => { const d = toDate(r.add_date), n = str(r.add_name).trim(); if (!d || !n || d < sp.start || d > sp.end) return; cnt[n] = (cnt[n] || 0) + 1; if (r.add_src === 'class') low[n] = (low[n] || 0) + 1; });
+    return { success: true, names: Object.keys(cnt).sort(natural).map((n) => ({ name: n, count: cnt[n], low: low[n] || 0 })) };
+  };
+  SERVER.renameCourseNames = async function (oldNames, newName) {
+    try {
+      if (!hasLevel('admin')) return { success: false, error: '관리자 비밀번호를 먼저 입력해 주세요.' };
+      newName = str(newName).trim(); const olds = (oldNames || []).map((x) => str(x).trim()).filter(Boolean);
+      if (!newName) return { success: false, error: '바꿀 이름을 입력해 주세요.' };
+      if (!olds.length) return { success: false, error: '바꿀 일정 이름을 하나 이상 고르세요.' };
+      fresh(); const g = await loadGeneral(), sp = yearSpan(g.year);
+      const rows = (await getCol('data_add_timetable')).filter((r) => { const d = toDate(r.add_date); return d && d >= sp.start && d <= sp.end; });
+      const seen = new Set(), ops = []; let changed = 0, merged = 0;
+      const k = (r, n) => { const d = toDate(r.add_date); return [ymd(d), str(r.add_class).trim(), str(r.add_time).trim(), n].join('|'); };
+      rows.filter((r) => str(r.add_name).trim() === newName).forEach((r) => seen.add(k(r, newName)));   // 이미 새 이름인 일정
+      rows.filter((r) => olds.indexOf(str(r.add_name).trim()) >= 0 && str(r.add_name).trim() !== newName).forEach((r) => {
+        const kk = k(r, newName);
+        if (seen.has(kk)) { ops.push({ type: 'delete', col: 'data_add_timetable', id: r._id }); merged++; }   // 바꾸면 똑같아지는 일정(같은 날·반·교시)은 하나만 남김
+        else { seen.add(kk); ops.push({ type: 'update', col: 'data_add_timetable', id: r._id, data: { add_name: newName } }); changed++; }
+      });
+      // 강좌별 시간표 범주에 들어 있던 이름도 함께 바꿈
+      const groups = await getCfg('course_groups', []); let gch = false;
+      const ng = (groups || []).map((x) => { const cs = (x.courses || []).map((c) => (olds.indexOf(str(c).trim()) >= 0 ? (gch = true, newName) : c)); return Object.assign({}, x, { courses: [...new Set(cs)] }); });
+      if (gch) ops.push({ type: 'set', col: 'app_config', id: 'course_groups', data: { json: JSON.stringify(ng), updatedAt: new Date().toISOString() } });
+      if (ops.length) await commit(ops);
+      return { success: true, changed, merged, rawEvents: await groupedEvents() };
     } catch (e) { return { success: false, error: e.toString() }; }
   };
 

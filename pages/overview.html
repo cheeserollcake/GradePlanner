@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261130a">
-  <script src="../assets/js/gp-icons.js?v=20261130a"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201d">
+  <script src="../assets/js/gp-icons.js?v=20261201d"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>학년 개요</title>
-  <script src="../assets/js/fb-boot.js?v=20261130a"></script>
-  <script src="../assets/js/firebase-config.js?v=20261130a"></script>
-  <script src="../assets/js/gas-shim.js?v=20261130a"></script>
-  <script src="../assets/js/app-data.js?v=20261130a"></script>
+  <script src="../assets/js/fb-boot.js?v=20261201d"></script>
+  <script src="../assets/js/firebase-config.js?v=20261201d"></script>
+  <script src="../assets/js/gas-shim.js?v=20261201d"></script>
+  <script src="../assets/js/app-data.js?v=20261201d"></script>
   <style>
     body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; background:#f8fafc; }
     .cell { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
@@ -17,27 +17,27 @@
     #info { table-layout: fixed; width: 100%; margin: 0 auto; }
     #info th, #info td { text-align: center; vertical-align: middle; }
     #info input.memo { text-align: center; }
-    #info.narrow { font-size: 11px; }   /* 좁은 화면: 글자·여백을 줄여 가로 스크롤 없이 한 화면에 */
+    #info.narrow { font-size: 0.6875rem; }   /* 좁은 화면: 글자·여백을 줄여 가로 스크롤 없이 한 화면에 */
     #info.narrow th, #info.narrow td { padding: .4rem .1rem; overflow: hidden; }
-    #info.narrow input.memo { font-size: 11px; padding: 0; }
+    #info.narrow input.memo { font-size: 0.6875rem; padding: 0; }
     #info col.ovh { width: var(--ph); }
     #info col.ovc { width: var(--pc); }
     #info col.ovs { width: var(--ps); }
     #info input.memo { min-width: 0; }
-    button.edit { min-width: 36px; min-height: 36px; font-size: 16px; touch-action: manipulation; }
+    button.edit { min-width: 36px; min-height: 36px; font-size: 1rem; touch-action: manipulation; }
     .ov-fold svg { transition: transform .2s; }
     .ov-fold.is-folded svg { transform: rotate(-90deg); }
     .ov-h { cursor: pointer; user-select: none; }
     .ex-bar { flex:1 1 auto; min-width:40px; height:8px; border-radius:999px; background:rgba(255,255,255,.75); box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); overflow:hidden; margin-left:auto; }
     .ex-bar > i { display:block; height:100%; border-radius:999px; }
-    .ex-pct { flex-shrink:0; font-size:11px; font-weight:700; color:#475569; min-width:2.6em; text-align:right; }
+    .ex-pct { flex-shrink:0; font-size:0.6875rem; font-weight:700; color:#475569; min-width:2.6em; text-align:right; }
     .row-sat { background:#e0f2fe; color:#2563eb; }
     .row-sun { background:#fce7f3; color:#dc2626; }
     .row-today td { box-shadow: inset 0 3px 0 #2563eb, inset 0 -3px 0 #2563eb; }
     .row-today td:first-child { box-shadow: inset 3px 0 0 #2563eb, inset 0 3px 0 #2563eb, inset 0 -3px 0 #2563eb; }
     .row-today td:last-child { box-shadow: inset -3px 0 0 #2563eb, inset 0 3px 0 #2563eb, inset 0 -3px 0 #2563eb; }
   </style>
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261130a">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261201d">
 </head>
 <body class="px-4 md:px-6 pb-6 text-slate-800" style="padding-top:10px">
 <div class="max-w-7xl mx-auto space-y-6">

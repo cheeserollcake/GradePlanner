@@ -8,12 +8,12 @@
  */
 (function () {
   const DAYS = ['월', '화', '수', '목', '금'];
-  const SRC = { sub: { label: '전담', bg: '#dfe8fd' }, add: { label: '강좌', bg: '#dcfce7' }, gym: { label: '체육공간', bg: '#fef3c7' }, room: { label: '특별실', bg: '#fce7f3' } };
+  const SRC = { sub: { label: '전담', bg: '#dfe8fd' }, add: { label: '강좌', bg: '#dcfce7' }, gym: { label: '체육공간', bg: '#fef3c7' }, room: { label: '특별실', bg: '#fce7f3' }, cls: { label: '반별 일정', bg: '#ede9fe' } };   // cls: 반별 일정 페이지에서 선생님들이 넣은 강좌 일정
   const ALL_TOKENS = /공통|전체|학년|전담/;   // 반 대신 이런 말이 적힌 일정은 모든 반에 해당
   const split = (v) => String(v == null ? '' : v).split(/[,，、]+/).map((x) => x.trim()).filter(Boolean);
 
   // 화면을 다시 그려도 입력하던 내용이 남도록 (페이지를 새로 열면 비워짐)
-  const S = window.__asg = window.__asg || { name: '', days: [0, 1, 2, 3, 4], pers: null, hours: '', gym: true, block: false, date: '', grid: {}, notes: {} };
+  const S = window.__asg = window.__asg || { name: '', days: [0, 1, 2, 3, 4], pers: null, hours: '', gym: true, cev: true, block: false, date: '', grid: {}, notes: {} };
 
   // 켜기/끄기 스위치 모양 (한 번만 넣음)
   function toggleCss() {
@@ -22,7 +22,7 @@
       '.gp-tg-sw{position:relative;width:30px;height:17px;border-radius:999px;background:#cbd5e1;transition:background .2s;flex-shrink:0}' +
       '.gp-tg-sw::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}' +
       '.gp-tg input:checked+.gp-tg-sw{background:#4f78f2}.gp-tg input:checked+.gp-tg-sw::after{transform:translateX(13px)}.gp-tg input:focus-visible+.gp-tg-sw{outline:2px solid #7598f5;outline-offset:2px}' +
-      '.gp-tg-txt{font-size:11px;font-weight:700;color:#94a3b8;min-width:2em}.gp-tg-txt::after{content:"OFF"}.gp-tg input:checked~.gp-tg-txt{color:#4f78f2}.gp-tg input:checked~.gp-tg-txt::after{content:"ON"}' +
+      '.gp-tg-txt{font-size:0.6875rem;font-weight:700;color:#94a3b8;min-width:2em}.gp-tg-txt::after{content:"OFF"}.gp-tg input:checked~.gp-tg-txt{color:#4f78f2}.gp-tg input:checked~.gp-tg-txt::after{content:"ON"}' +
       '.asg-cond input[type=checkbox]{width:15px;height:15px;accent-color:#4f78f2;vertical-align:-2px}' +
       '.asg-side{display:none}.asg-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}' +
       '@media (min-width:1024px){.asg-side{display:flex}.asg-top{display:none}}@media (max-width:420px){.asg-top{grid-template-columns:minmax(0,1fr)}}';
@@ -54,7 +54,7 @@
         split(time).forEach((p) => { const k = day + '|' + p; if (!idx.has(k)) idx.set(k, []); idx.get(k).push({ src, cls: cl, name: String(name || '').trim() }); });
       };
       sub.forEach((r) => put('sub', r.sub_date, r.sub_class, r.sub_time, r.sub_name));
-      add.forEach((r) => put('add', r.add_date, r.add_class, r.add_time, r.add_name));
+      add.forEach((r) => put(r.add_src === 'class' ? 'cls' : 'add', r.add_date, r.add_class, r.add_time, r.add_name));
       gym.forEach((r) => put('gym', r.gym_date, r.gym_class, r.gym_time, r.gym_place));
       room.forEach((r) => put('room', r.room_date, r.room_class, r.room_time, r.room_place));
     }
@@ -64,7 +64,8 @@
     const weeks = () => { const mon = GP.mondayOf(GP.toDate(S.date) || new Date()); return [0, 1, 2, 3, 4].map((w) => DAYS.map((_, d) => GP.addDays(mon, w * 7 + d))); };
     const md = (d) => (d.getMonth() + 1) + '/' + d.getDate();
     const key = (d, p) => GP.ymd(d) + '|' + p;
-    const hits = (cls, d, p) => (idx.get(key(d, p)) || []).filter((e) => (S.gym || e.src !== 'gym') && e.cls.some((c) => c === cls || ALL_TOKENS.test(c)));
+    const counts_ = (e) => (S.gym || e.src !== 'gym') && (S.cev !== false || e.src !== 'cls');   // 체육 고려·반별 일정 고려를 끄면 그 일정은 겹쳐도 됨
+    const hits = (cls, d, p) => (idx.get(key(d, p)) || []).filter((e) => counts_(e) && e.cls.some((c) => c === cls || ALL_TOKENS.test(c)));
     // 칸 내용 해석: "1 2 3" → ['1반','2반','3반'] (번호는 관리자의 학급 순서 → 학급 이름)
     function parse(text) {
       const out = [], bad = [];
@@ -101,19 +102,20 @@
         '<div class="asg-cond border rounded-lg bg-slate-50 p-3 space-y-2 text-sm mt-3"><div class="font-bold">조건</div>' +
         '<div class="flex flex-wrap items-center gap-y-1"><span class="font-semibold w-14 shrink-0">요일</span>' + DAYS.map((d, i) => chk('aday', i, S.days.indexOf(i) >= 0, d)).join('') + '</div>' +
         '<div class="flex flex-wrap items-center gap-y-1"><span class="font-semibold w-14 shrink-0">교시</span>' + periods.map((p) => chk('aper', p, S.pers.indexOf(p) >= 0, p)).join('') + '</div>' +
-        '<div class="flex flex-wrap items-center gap-x-8 gap-y-2 pt-1">' + tog('agym', S.gym, '체육 고려') + tog('ablock', S.block, '연차시') + '</div></div></div>';
+        '<div class="flex flex-wrap items-center gap-x-8 gap-y-2 pt-1">' + tog('agym', S.gym, '체육 고려') + tog('acev', S.cev !== false, '반별 일정 고려') + tog('ablock', S.block, '연차시') + '</div></div></div>';
       // 월간 일정 (5주, 첫 주만 보이고 스크롤)
       const evCell = (cls, d, p) => {
         const list = (idx.get(key(d, p)) || []).filter((e) => e.cls.some((c) => c === cls || ALL_TOKENS.test(c)));
         const mine = parse(S.grid[key(d, p)]).cls.indexOf(cls) >= 0;
         const t = list.map((e) => e.name || SRC[e.src].label).join(', ');
-        const bg = list.length ? SRC[list[0].src].bg : '';
-        return '<td class="border text-center" title="' + esc(list.map((e) => SRC[e.src].label + ': ' + e.name).join('\n') + (mine ? (list.length ? '\n' : '') + '배정 중: ' + S.name : '')) + '" style="height:22px;padding:0 1px;font-size:10px;line-height:1.1;overflow:hidden;white-space:nowrap;' + (bg ? 'background:' + bg + ';' : '') + (mine ? 'outline:2px solid #5f88f3;outline-offset:-2px;' : '') + '">' + esc(t.length > 4 ? t.slice(0, 4) + '…' : t) + '</td>';
+        const act = list.filter(counts_), bg = list.length ? SRC[(act[0] || list[0]).src].bg : '';
+        const faded = list.length && !act.length;   // 끈 조건(체육·반별 일정)의 일정만 있는 칸: 흐리게
+        return '<td class="border text-center" title="' + esc(list.map((e) => SRC[e.src].label + ': ' + e.name).join('\n') + (mine ? (list.length ? '\n' : '') + '배정 중: ' + S.name : '')) + '" style="height:22px;padding:0 1px;font-size:0.625rem;line-height:1.1;overflow:hidden;white-space:nowrap;' + (bg ? 'background:' + bg + ';' : '') + (faded ? 'opacity:.45;' : '') + (mine ? 'outline:2px solid #5f88f3;outline-offset:-2px;' : '') + '">' + esc(t.length > 4 ? t.slice(0, 4) + '…' : t) + '</td>';
       };
       const monthWeek = (wk, w) => '<div class="mw" style="margin-bottom:10px"><div class="text-xs font-semibold text-slate-500 mb-1">' + (w + 1) + '주차 · ' + md(wk[0]) + ' ~ ' + md(wk[4]) + '</div><div class="overflow-x-auto"><table class="border-collapse text-xs" style="table-layout:fixed;width:100%;min-width:' + (60 + 5 * periods.length * 26) + 'px"><colgroup><col style="width:56px"></colgroup>' +
         '<thead><tr><th class="border bg-slate-100"></th>' + wk.map((d, i) => { const hd = hol.get(GP.ymd(d)); return '<th class="border bg-slate-100 font-semibold" colspan="' + periods.length + '" style="' + (hd ? 'color:#dc2626' : '') + '">' + md(d) + '(' + DAYS[i] + ')' + (hd ? ' ' + esc(hd.name) : '') + '</th>'; }).join('') + '</tr>' +
-        '<tr><th class="border bg-slate-50"></th>' + wk.map(() => periods.map((p) => '<th class="border bg-slate-50 font-normal" style="font-size:10px;overflow:hidden">' + esc(String(p).replace(/교시$/, '')) + '</th>').join('')).join('') + '</tr></thead><tbody>' +
-        classes.map((c) => '<tr><th class="border bg-slate-50 font-semibold" style="font-size:11px">' + esc(c) + '</th>' + wk.map((d) => hol.get(GP.ymd(d)) ? periods.map(() => '<td class="border" style="background:#e5e7eb"></td>').join('') : periods.map((p) => evCell(c, d, p)).join('')).join('') + '</tr>').join('') + '</tbody></table></div></div>';
+        '<tr><th class="border bg-slate-50"></th>' + wk.map(() => periods.map((p) => '<th class="border bg-slate-50 font-normal" style="font-size:0.625rem;overflow:hidden">' + esc(String(p).replace(/교시$/, '')) + '</th>').join('')).join('') + '</tr></thead><tbody>' +
+        classes.map((c) => '<tr><th class="border bg-slate-50 font-semibold" style="font-size:0.6875rem">' + esc(c) + '</th>' + wk.map((d) => hol.get(GP.ymd(d)) ? periods.map(() => '<td class="border" style="background:#e5e7eb"></td>').join('') : periods.map((p) => evCell(c, d, p)).join('')).join('') + '</tr>').join('') + '</tbody></table></div></div>';
       const legend = Object.keys(SRC).map((k) => '<span class="inline-flex items-center gap-1 mr-3"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:' + SRC[k].bg + '"></span>' + SRC[k].label + '</span>').join('') + '<span class="inline-flex items-center gap-1"><span style="display:inline-block;width:12px;height:12px;border:2px solid #5f88f3;border-radius:3px"></span>배정 중</span>';
       const month = '<div class="' + CARD + '"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-bold">월간 일정 <span class="text-xs font-normal text-slate-400">고른 주부터 5주 · 아래로 스크롤하면 다음 주</span></h3><div class="text-xs text-slate-500">' + legend + '</div></div>' +
         '<div id="aMonth" style="overflow-y:auto">' + W.map(monthWeek).join('') + '</div></div>';
@@ -126,10 +128,10 @@
       const btns = '<button data-act="save" class="' + BTN_P + ' whitespace-nowrap w-full">일정 반영하기</button><button data-act="reset" class="' + BTN_G + ' whitespace-nowrap w-full">배치 초기화</button><button data-act="auto" class="' + BTN + ' bg-emerald-600 text-white hover:bg-emerald-700 whitespace-nowrap w-full">자동 배치</button>';
       const grid = W.map((wk, w) => '<div class="flex flex-col lg:flex-row gap-3 items-stretch"><div class="min-w-0" style="flex:3 1 0"><div class="text-xs font-semibold text-slate-500 mb-1">' + (w + 1) + '주차 · ' + md(wk[0]) + ' ~ ' + md(wk[4]) + '</div>' +
         '<table class="border-collapse text-sm w-full" style="table-layout:fixed"><colgroup><col style="width:64px"></colgroup><thead><tr><th class="border bg-slate-100 text-xs"></th>' +
-        wk.map((d, i) => { const hd = hol.get(GP.ymd(d)); return '<th class="border bg-slate-100 text-xs py-1" style="' + (S.days.indexOf(i) < 0 ? 'color:#94a3b8;' : '') + (hd ? 'color:#dc2626;' : '') + '">' + md(d) + '(' + DAYS[i] + ')' + (hd ? '<div class="font-normal" style="font-size:10px">' + esc(hd.name) + '</div>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        wk.map((d, i) => { const hd = hol.get(GP.ymd(d)); return '<th class="border bg-slate-100 text-xs py-1" style="' + (S.days.indexOf(i) < 0 ? 'color:#94a3b8;' : '') + (hd ? 'color:#dc2626;' : '') + '">' + md(d) + '(' + DAYS[i] + ')' + (hd ? '<div class="font-normal" style="font-size:0.625rem">' + esc(hd.name) + '</div>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
         periods.map((p) => '<tr><th class="border bg-slate-50 text-xs" style="' + (S.pers.indexOf(p) < 0 ? 'color:#94a3b8' : '') + '">' + esc(p) + '</th>' + wk.map((d, i) => {
           const k = key(d, p), off = !!hol.get(GP.ymd(d)) || S.days.indexOf(i) < 0 || S.pers.indexOf(p) < 0;
-          return '<td class="border p-0" style="' + (off ? 'background:#f1f5f9' : '') + '"><input data-k="' + esc(k) + '" data-w="' + w + '" value="' + esc(S.grid[k] || '') + '" class="w-full text-center bg-transparent outline-none" style="height:28px;font-size:13px" placeholder="' + (off ? '' : '') + '"></td>';
+          return '<td class="border p-0" style="' + (off ? 'background:#f1f5f9' : '') + '"><input data-k="' + esc(k) + '" data-w="' + w + '" value="' + esc(S.grid[k] || '') + '" class="w-full text-center bg-transparent outline-none" style="height:28px;font-size:0.8125rem" placeholder="' + (off ? '' : '') + '"></td>';
         }).join('') + '</tr>').join('') + '</tbody></table></div>' +
         '<div class="min-w-0 border rounded-lg bg-white p-2 text-xs leading-relaxed overflow-y-auto" style="flex:2 1 0;min-height:5.5rem;max-height:' + (40 + periods.length * 29) + 'px" data-msg="' + w + '"></div>' +
         '<div class="asg-side flex-col gap-2 shrink-0" style="width:9rem">' + (w === 0 ? btns : '') + '</div></div>').join('<div style="height:14px"></div>');
@@ -173,6 +175,7 @@
       view.querySelectorAll('[data-aday]').forEach((el) => el.onchange = () => { const i = +el.dataset.aday; S.days = el.checked ? S.days.concat([i]).sort() : S.days.filter((x) => x !== i); draw(); });
       view.querySelectorAll('[data-aper]').forEach((el) => el.onchange = () => { const p = el.dataset.aper; S.pers = periods.filter((x) => (x === p ? el.checked : S.pers.indexOf(x) >= 0)); draw(); });
       view.querySelectorAll('[data-agym]').forEach((el) => el.onchange = () => { S.gym = el.checked; draw(); });
+      view.querySelectorAll('[data-acev]').forEach((el) => el.onchange = () => { S.cev = el.checked; draw(); });
       view.querySelectorAll('[data-ablock]').forEach((el) => el.onchange = () => { S.block = el.checked; });
       view.querySelectorAll('input[data-k]').forEach((inp) => {
         inp.oninput = () => { const v = inp.value.replace(/[^\d\s가-힣a-zA-Z,]/g, ''); S.grid[inp.dataset.k] = v; paintWeek(+inp.dataset.w); const c = $('aCount'); if (c) c.innerHTML = countHtml(counts(), parseInt(S.hours, 10) || 0); };

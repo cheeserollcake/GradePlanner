@@ -4,12 +4,12 @@
   <script>
 window.__escA = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 window.__GP_PAGE__ = 'p08';</script>
-  <script src="../assets/js/fb-boot.js?v=20261130a"></script>
+  <script src="../assets/js/fb-boot.js?v=20261201d"></script>
   
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261130a">
-  <script src="../assets/js/gp-icons.js?v=20261130a"></script>
-  <script src="../assets/js/firebase-config.js?v=20261130a"></script>
-  <script src="../assets/js/gas-shim.js?v=20261130a"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201d">
+  <script src="../assets/js/gp-icons.js?v=20261201d"></script>
+  <script src="../assets/js/firebase-config.js?v=20261201d"></script>
+  <script src="../assets/js/gas-shim.js?v=20261201d"></script>
 
     <meta charset="UTF-8">
     <title>반별 일정</title>
@@ -29,11 +29,11 @@ window.__GP_PAGE__ = 'p08';</script>
         table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 800px; table-layout: fixed; }
         th, td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; padding: 0.4rem; text-align: center; word-break: keep-all; }
         
-        tbody td { font-size: 10pt; cursor: pointer; transition: background 0.2s; white-space: pre-wrap; }
+        tbody td { font-size: 0.8333rem; cursor: pointer; transition: background 0.2s; white-space: pre-wrap; }
         tbody td:hover { filter: brightness(0.95); } 
         
         th { background-color: #ffffff; }
-        thead th { position: sticky; top: var(--hh, 0px); z-index: 20; border-top: 1px solid #e2e8f0; font-size: 11pt; }
+        thead th { position: sticky; top: var(--hh, 0px); z-index: 20; border-top: 1px solid #e2e8f0; font-size: 0.9167rem; }
         tbody th { position: sticky; left: 0; z-index: 10; font-weight: 500; cursor: default; }
         thead th:first-child { position: sticky; left: 0; z-index: 30; background-color: #f8fafc; }
         
@@ -50,7 +50,7 @@ window.__GP_PAGE__ = 'p08';</script>
             display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; 
         }
     </style>
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261130a">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261201d">
 </head>
 <body class="text-gray-800 pb-10">
 
@@ -70,7 +70,7 @@ window.__GP_PAGE__ = 'p08';</script>
             <span id="display-class-name" class="hidden"></span>
             <div id="month-menu" class="flex flex-wrap justify-center gap-1"></div>
             <span class="inline-flex items-center gap-1" style="margin-left:10px">
-                <button id="dlBtn" type="button" class="gpi-btn" data-gpi="download" data-tip="내보내기" onclick="openDownload()"></button>
+                <button id="dlBtn" type="button" class="gpi-btn" data-gpi="download" data-tip="내보내기" onclick="openDownload()"></button><button id="nameFixBtn" type="button" class="gpi-btn" data-gpi="edit" data-tip="일정 이름 정리 (관리자)" onclick="openNameFix()"></button>
                 <button id="wideBtn" type="button" class="gp-wide" aria-label="화면 너비 조절"></button>
             </span>
         </section>
@@ -124,6 +124,9 @@ window.__GP_PAGE__ = 'p08';</script>
                         <label class="block text-[11px] font-medium text-gray-700 mb-1">강좌명 (최대 10자)</label>
                         <input type="text" id="modal-form-course" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none" maxlength="10">
                     </div>
+                    <label class="flex items-start gap-1.5 text-[11px] text-gray-600 cursor-pointer" title="관리자 › 시간표 배정에서 '반별 일정 고려'를 꺼도 이 일정은 항상 피합니다">
+                        <input type="checkbox" id="modal-form-imp" class="mt-0.5"><span><b class="text-gray-700">관리자 일정</b> · 시간표 배정 때 항상 피함<br><span class="text-gray-400">(선생님들이 각 반 행사를 넣을 때는 체크하지 않아요)</span></span>
+                    </label>
                 </div>
                 <div class="flex justify-end gap-2">
                     <button onclick="showListView()" class="px-3 py-1.5 bg-gray-100 rounded text-gray-600 text-sm hover:bg-gray-200">이전</button>
@@ -537,6 +540,7 @@ window.__GP_PAGE__ = 'p08';</script>
             document.querySelectorAll('.modal-class-checkbox').forEach(cb => { cb.checked = (cb.value === window.__cn(currentClass)); });
             document.querySelectorAll('.modal-period-checkbox').forEach(cb => { cb.checked = (cb.value === periodMatch); });
             document.getElementById('modal-form-course').value = '';
+            document.getElementById('modal-form-imp').checked = false;
             
             const saveBtn = document.getElementById('modal-btn-save');
             saveBtn.textContent = "추가하기";
@@ -558,6 +562,7 @@ window.__GP_PAGE__ = 'p08';</script>
             document.querySelectorAll('.modal-period-checkbox').forEach(cb => { cb.checked = evPeriods.includes(cb.value); });
 
             document.getElementById('modal-form-course').value = eventObj.course;
+            document.getElementById('modal-form-imp').checked = eventObj.low === false;
 
             const saveBtn = document.getElementById('modal-btn-save');
             saveBtn.textContent = "수정 저장하기";
@@ -578,7 +583,7 @@ window.__GP_PAGE__ = 'p08';</script>
             if(selectedPeriods.length === 0) return alert("교시를 하나 이상 선택해주세요.");
             if(!courseVal) return alert("강좌명을 입력해주세요.");
 
-            const newData = { date: dateVal, classes: selectedClasses.join(', '), periods: selectedPeriods.join(', '), course: courseVal, source: currentSelectedOldData ? currentSelectedOldData.source : 'add' };
+            const newData = { date: dateVal, classes: selectedClasses.join(', '), periods: selectedPeriods.join(', '), course: courseVal, source: currentSelectedOldData ? currentSelectedOldData.source : 'add', important: document.getElementById('modal-form-imp').checked };
             if (currentSelectedOldData) callBackendModify('edit', currentSelectedOldData, newData);
             else callBackendModify('add', null, newData);
         }
@@ -605,8 +610,8 @@ window.__GP_PAGE__ = 'p08';</script>
 
         function showLoading(show) { document.getElementById('loading').style.display = show ? 'flex' : 'none'; }
     </script>
-<script src="../assets/js/xlsx-lite.js?v=20261130a"></script>
-<script src="../assets/js/gsheet-export.js?v=20261130a"></script>
+<script src="../assets/js/xlsx-lite.js?v=20261201d"></script>
+<script src="../assets/js/gsheet-export.js?v=20261201d"></script>
 <script>
 // ======================= 내보내기 (엑셀 / 구글 스프레드시트) — 강좌별 시간표 조회와 같은 3시트 =======================
 //  시트1 달력(화면 모양) · 시트2 목록(날짜/반/교시/강좌이름) · 시트3 주간 시간표(주·기간 × 요일·교시, 칸에는 일정 이름)
@@ -696,6 +701,79 @@ window.__GP_PAGE__ = 'p08';</script>
     window.addEventListener('resize', setHH); setHH(); setInterval(setHH, 1000);
     GPI.widePage({ key: 'lookup-class', sel: 'main.max-w-7xl', onChange: function () { setTimeout(setHH, 0); } });
   })();
+</script>
+<script>
+// ======================= 일정 이름 정리 (관리자) =======================
+//  같은 행사를 반마다 다르게 적은 이름(예: 뚜루 · 뚜루뚜루 · 뚜루코딩)을 골라 한 이름으로 한꺼번에 바꿉니다.
+(function () {
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const run = (fn, ...a) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+  const norm = (t) => String(t).toLowerCase().replace(/[\s\-_·.,()\[\]{}~!@#%^&*+=/\\|:;'"<>?]/g, '');
+  // 비슷한 이름 묶기: 한 이름이 다른 이름 안에 들어 있거나(2글자 이상), 앞 3글자가 같으면 같은 묶음
+  function groupNames(list) {
+    const n = list.length, par = list.map((_, i) => i), f = (i) => (par[i] === i ? i : (par[i] = f(par[i])));
+    const N = list.map((x) => norm(x.name));
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = N[i], b = N[j]; if (!a || !b) continue;
+      const short = a.length <= b.length ? a : b, long = short === a ? b : a;
+      if ((short.length >= 2 && long.indexOf(short) >= 0) || (a.length >= 3 && b.length >= 3 && a.slice(0, 3) === b.slice(0, 3))) par[f(i)] = f(j);
+    }
+    const g = {}; list.forEach((x, i) => { (g[f(i)] = g[f(i)] || []).push(x); });
+    const groups = Object.values(g).filter((x) => x.length > 1).map((x) => x.sort((p, q) => q.count - p.count));
+    const single = Object.values(g).filter((x) => x.length === 1).map((x) => x[0]);
+    return { groups, single };
+  }
+  let box = null;
+  function modal(inner) {
+    if (!box) { box = document.createElement('div'); box.id = 'nfDlg'; box.className = 'fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50'; document.body.appendChild(box);
+      box.addEventListener('mousedown', (e) => { if (e.target === box) close(); }); }
+    box.innerHTML = '<div class="bg-white rounded-2xl p-5 w-full max-w-lg shadow-xl space-y-3" style="max-height:90vh;overflow:auto" role="dialog" aria-modal="true">' + inner + '</div>';
+    if (window.GPI) GPI.hydrate(box);
+  }
+  function close() { if (box) { box.remove(); box = null; } }
+  window.openNameFix = async function () {
+    try { const r = await run('listCourseNames'); if (r && r.success) return showList(r.names); } catch (e) { /* 로그인 필요 */ }
+    modal('<h3 class="font-bold text-lg">일정 이름 정리</h3><p class="text-sm text-slate-500">관리자 비밀번호를 입력하세요.</p>' +
+      '<input id="nfPw" type="password" autocomplete="off" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="관리자 비밀번호"><p id="nfErr" class="text-sm text-red-600"></p>' +
+      '<div class="flex justify-end gap-2"><button type="button" id="nfNo" class="px-4 py-2 rounded-lg bg-slate-100 text-sm font-semibold">취소</button><button type="button" id="nfOk" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold">확인</button></div>');
+    const pw = document.getElementById('nfPw'); pw.focus();
+    const go = async () => {
+      const b = document.getElementById('nfOk'); b.disabled = true; b.textContent = '확인 중...';
+      try {
+        const r = await run('verifyAdminPassword', pw.value);
+        if (!r || !r.success) { document.getElementById('nfErr').textContent = (r && r.message) || '관리자 비밀번호가 일치하지 않습니다.'; b.disabled = false; b.textContent = '확인'; return; }
+        const l = await run('listCourseNames'); if (!l.success) throw new Error(l.error); showList(l.names);
+      } catch (e) { document.getElementById('nfErr').textContent = String(e && e.message || e); b.disabled = false; b.textContent = '확인'; }
+    };
+    document.getElementById('nfOk').onclick = go; pw.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    document.getElementById('nfNo').onclick = close;
+  };
+  function showList(names) {
+    const { groups, single } = groupNames(names);
+    const item = (x, gi, on) => '<label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 text-sm"><input type="checkbox" class="w-4 h-4" data-g="' + gi + '" value="' + esc(x.name) + '"' + (on ? ' checked' : '') + '><span class="flex-1">' + esc(x.name) + '</span><span class="text-xs text-slate-400">' + x.count + '칸' + (x.low ? ' · 반별 입력 ' + x.low : '') + '</span></label>';
+    const block = (title, list, gi, on, def) => '<div class="border border-slate-200 rounded-xl p-3 space-y-1" data-gb="' + gi + '"><div class="text-xs font-bold text-slate-500 px-2">' + title + '</div>' + list.map((x) => item(x, gi, on)).join('') +
+      '<div class="flex gap-2 pt-1"><input class="flex-1 min-w-0 border border-slate-300 rounded-lg px-3 py-1.5 text-sm" data-to="' + gi + '" value="' + esc(def) + '" placeholder="바꿀 이름"><button type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold whitespace-nowrap" data-go="' + gi + '">이 이름으로 바꾸기</button></div></div>';
+    modal('<div class="flex items-center justify-between"><h3 class="font-bold text-lg">일정 이름 정리</h3><button type="button" id="nfX" class="text-slate-400 text-lg" aria-label="닫기">✕</button></div>' +
+      '<p class="text-sm text-slate-500">같은 행사인데 반마다 다르게 적은 이름을 골라 한 이름으로 바꿉니다. 지금 학년도의 강좌·반별 일정이 모두 바뀌고, 바꾼 뒤 같은 날·반·교시에 똑같은 일정이 생기면 하나만 남깁니다.</p>' +
+      (groups.length ? '<div class="text-sm font-bold">비슷한 이름 묶음 <span class="font-normal text-slate-400">(' + groups.length + '개)</span></div>' + groups.map((g, i) => block('묶음 ' + (i + 1), g, i, true, g[0].name)).join('') : '<p class="text-sm text-slate-400">비슷해 보이는 이름이 없습니다.</p>') +
+      (single.length ? '<details class="border border-slate-200 rounded-xl"><summary class="cursor-pointer text-sm font-bold px-3 py-2">그 밖의 이름 ' + single.length + '개 <span class="font-normal text-slate-400">(직접 골라 바꾸기)</span></summary><div class="p-2">' + block('여러 개를 골라 한 이름으로', single, 'x', false, '').replace('border border-slate-200 rounded-xl p-3', 'p-1') + '</div></details>' : '') +
+      '<p id="nfMsg" class="text-sm text-center"></p>');
+    document.getElementById('nfX').onclick = close;
+    box.querySelectorAll('[data-go]').forEach((b) => b.onclick = async () => {
+      const gi = b.dataset.go, olds = [...box.querySelectorAll('input[data-g="' + gi + '"]:checked')].map((c) => c.value), to = box.querySelector('[data-to="' + gi + '"]').value.trim(), msg = document.getElementById('nfMsg');
+      if (!olds.length) { msg.className = 'text-sm text-center text-red-600'; msg.textContent = '바꿀 이름을 하나 이상 체크하세요.'; return; }
+      if (!to) { msg.className = 'text-sm text-center text-red-600'; msg.textContent = '바꿀 이름을 입력하세요.'; return; }
+      if (!confirm('[' + olds.join(', ') + ']\n→ [' + to + '] 로 한꺼번에 바꿀까요?')) return;
+      b.disabled = true; b.textContent = '바꾸는 중...';
+      try {
+        const r = await run('renameCourseNames', olds, to); if (!r.success) throw new Error(r.error);
+        if (r.rawEvents && typeof globalRawEvents !== 'undefined') { globalRawEvents = r.rawEvents; try { generateAndRenderTable(); } catch (e) { /* 무시 */ } }
+        const l = await run('listCourseNames'); showList(l.names || []);
+        const m2 = document.getElementById('nfMsg'); m2.className = 'text-sm text-center text-emerald-700'; m2.textContent = '[' + to + '] 로 ' + r.changed + '칸을 바꿨습니다.' + (r.merged ? ' (똑같아진 ' + r.merged + '칸은 하나로 합침)' : '');
+      } catch (e) { msg.className = 'text-sm text-center text-red-600'; msg.textContent = '바꾸지 못했습니다: ' + (e.message || e); b.disabled = false; b.textContent = '이 이름으로 바꾸기'; }
+    });
+  }
+})();
 </script>
 </body>
 </html>
