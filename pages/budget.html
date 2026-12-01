@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>예산</title>
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201h">
-  <script src="../assets/js/gp-icons.js?v=20261201h"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201k">
+  <script src="../assets/js/gp-icons.js?v=20261201k"></script>
   <script>window.__GP_PAGE__ = 'budget';</script>
-  <script src="../assets/js/fb-boot.js?v=20261201h"></script>
-  <script src="../assets/js/firebase-config.js?v=20261201h"></script>
-  <script src="../assets/js/gas-shim.js?v=20261201h"></script>
-  <script src="../assets/js/app-data.js?v=20261201h"></script>
-  <script src="../assets/js/dnd.js?v=20261201h"></script>
-  <script src="../assets/js/xlsx-lite.js?v=20261201h"></script>
-  <script src="../assets/js/gsheet-export.js?v=20261201h"></script>
+  <script src="../assets/js/fb-boot.js?v=20261201k"></script>
+  <script src="../assets/js/firebase-config.js?v=20261201k"></script>
+  <script src="../assets/js/gas-shim.js?v=20261201k"></script>
+  <script src="../assets/js/app-data.js?v=20261201k"></script>
+  <script src="../assets/js/dnd.js?v=20261201k"></script>
+  <script src="../assets/js/xlsx-lite.js?v=20261201k"></script>
+  <script src="../assets/js/gsheet-export.js?v=20261201k"></script>
   <style>
     body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; background:#f8fafc; }
     /* ---- 구글 스프레드시트 느낌의 표 ---- */
@@ -92,8 +92,8 @@
   .sup-zero { background:linear-gradient(110deg,#fef08a 0%,#fde047 40%,#fffbeb 50%,#fde047 60%,#fef08a 100%) !important; background-size:250% 100% !important; animation:supShine 2.2s linear infinite; border-color:#facc15 !important; }
   @media (prefers-reduced-motion:reduce) { .sup-zero { animation:none; } }
 </style>
-  <link rel="stylesheet" href="../assets/css/lock.css?v=20261201h">
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261201h">
+  <link rel="stylesheet" href="../assets/css/lock.css?v=20261201k">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261201k">
 </head>
 <body class="px-4 md:px-6 pb-6 text-slate-800" style="padding-top:8px">
   <div class="max-w-7xl mx-auto space-y-4">
@@ -177,7 +177,11 @@ const CARD_PALETTE = ['#CFE2F3', '#FCE5CD', '#D9EAD3', '#FFFEB5', '#E4D7F5'];   
 const cardColor = (name) => { name = str(name).trim(); if (!name) return ''; const bs = (lists && lists.budgets) || []; const i = bs.findIndex((b) => b.name === name || b.name.split('/')[0] === name); return i < 0 ? '' : (bs[i].color || CARD_PALETTE[i % CARD_PALETTE.length]); };   // 예산종류에 해당하는 카드 색
 // 줄 색: 직접 정한 색 > 학년공통 준비물(노랑) > 예산종류의 카드 색
 const rowBg = (kind, r) => (r && r.row_color ? String(r.row_color) : (r && kind.sem && hasClass(r, '학년공통') ? '#e0f2fe' : (r && kind.F && kind.F.name ? cardColor(r[kind.F.name]) : '')));   // 화면과 같은 줄 색깔
-const budgetOpts = () => [...new Set(((lists && lists.budgets) || []).filter((b) => (b.pages || ['budget']).indexOf(mode) >= 0).map((b) => b.name))];   // 지금 보는 예산 페이지에 배정된 예산종류만
+const budgetOpts = () => {   // 지금 보는 예산 페이지에 배정된 예산종류만, 예산 카드와 같은 순서(관리자 › 예산 설정에서 끌어 정한 순서)
+  const lay = (budgetLayout && (budgetLayout[mode] || (mode === 'supply1' ? budgetLayout.supply : null))) || [], pos = (n) => { const i = lay.indexOf(n); return i < 0 ? 1e6 : i; };
+  return [...new Set(((lists && lists.budgets) || []).filter((b) => (b.pages || ['budget']).indexOf(mode) >= 0).map((b, i) => ({ n: b.name, i })).sort((x, y) => pos(x.n) - pos(y.n) || x.i - y.i).map((x) => x.n))];
+};
+let budgetLayout = {};   // 지금 보는 예산 페이지에 배정된 예산종류만
 
 // 머리글 이름으로 열 종류를 정함 (학년 예산과 추가한 예산 페이지가 같은 방식으로 동작)
 function colsFor(list) {
@@ -317,8 +321,8 @@ function renderAll() { renderTabs(); renderCards(); renderSupplyBox(); renderFil
 function execBar(c) {   // 예산 이름 오른쪽 집행 막대 (사용액 ÷ 배정액)
   if (c.bar === false) return '';   // 관리자 › 예산 설정에서 막대를 끈 카드
   const a = num(c.assigned), u = num(c.used); if (!(a > 0)) return '';
-  const r = u / a, w = Math.max(0, Math.min(1, r));
-  return '<span class="ex-bar" title="집행률 ' + Math.round(r * 100) + '% (' + fmt(u) + ' / ' + fmt(a) + ')"><i style="width:' + (w * 100).toFixed(1) + '%;background:linear-gradient(90deg,' + rateBar(Math.max(0, w - 0.25)) + ',' + rateBar(w) + ')"></i></span><span class="ex-pct">' + Math.round(r * 100) + '%</span>';
+  const r = u / a, w = Math.max(0, Math.min(1, r)), pct = pctOf(u, a);   // 퍼센트는 버림(100%는 다 썼을 때만)
+  return '<span class="ex-bar" title="집행률 ' + pct + '% (' + fmt(u) + ' / ' + fmt(a) + ')"><i style="width:' + (w * 100).toFixed(1) + '%;background:' + barGrad(w, r > 1) + '"></i></span><span class="ex-pct">' + pct + '%</span>';
 }
 async function renderCards() {
   const box = $('cards'); const pg = mode;   // 카드는 관리자 > 예산 설정에서 이 예산 페이지에 표시하기로 한 것만 나옵니다.
@@ -326,7 +330,7 @@ async function renderCards() {
   const cards = all.filter((c) => c.kind !== 'classStats'), stats = all.filter((c) => c.kind === 'classStats');
   box.innerHTML = cards.map((c, i) => '<div class="border border-slate-200 rounded-xl p-3 shadow-sm" style="background:' + esc(c.color || cardColor(c.name) || CARD_PALETTE[i % CARD_PALETTE.length]) + '"><div class="flex items-center gap-2 font-bold text-sm border-b border-black/10 pb-1 mb-1"><span class="min-w-0 truncate">' + esc(c.name) + '</span>' + execBar(c) + '</div>' +
     '<div class="flex justify-between text-xs"><span>배정액</span><b>' + fmt(c.assigned) + '</b></div><div class="flex justify-between text-xs"><span>사용액</span><b>' + fmt(c.used) + '</b></div>' +
-    '<div class="flex justify-between text-sm mt-1 pt-1 border-t border-black/10"><span>잔액</span><b class="' + (c.balance < 0 ? 'text-red-600' : 'text-blue-700') + '">' + fmt(c.balance) + '</b></div></div>').join('') +
+    '<div class="flex justify-between text-sm mt-1 pt-1 border-t border-black/10"><span>잔액</span><b class="' + (c.balance < 0 ? 'text-red-600' : c.balance === 0 ? 'text-slate-400 font-bold' : 'text-blue-700') + '">' + fmt(c.balance) + '</b></div></div>').join('') +
     '<div class="flex items-end"><button id="cardAdmin" class="flex items-center p-1.5 rounded-lg text-slate-800 hover:bg-slate-100" title="관리자 페이지로 이동 (예산 카드 관리)" aria-label="관리자"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2.5h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7v-.2a2 2 0 0 0-2-2Z" /><circle cx="12" cy="12" r="3" /></svg></button></div>';
   // 반별 사용액 통계 카드: 예산 카드 아래 줄을 바꿔 한 줄 전체로 표시 (반별배부액보다 많이 쓴 반은 빨간 굵은 글씨)
   box.insertAdjacentHTML('beforeend', stats.map((c, i) => { const st = c.stats; const T = (label, v, red, note) => '<div class="bg-white/70 border border-black/10 rounded-lg px-3 py-2 min-w-0"><div class="text-xs font-semibold text-slate-500">' + label + (note ? '<span class="font-normal text-slate-400 hidden sm:inline"> ' + note + '</span>' : '') + '</div><div class="text-right font-bold ' + (red ? 'text-red-600' : '') + '">' + fmt(v) + '</div></div>';
@@ -796,6 +800,14 @@ const lerp = (a, b, t) => a + (b - a) * t;
 function rateHue(t, h0, h1, h2) { t = Math.max(0, Math.min(1, t)); return t < 0.5 ? lerp(h0, h1, t / 0.5) : lerp(h1, h2, (t - 0.5) / 0.5); }
 // 예산 카드 집행 막대: 빨강(0) → 파랑(0.5) → 초록(1)
 const rateBar = (t) => 'hsl(' + rateHue(t, 360, 220, 140).toFixed(0) + ',70%,74%)';   // 파스텔 톤
+// 집행 막대 색: 95% 이상이면 색이 급하게 바뀌어(앞쪽은 파랑, 끝은 진한 초록) 거의 다 쓴 예산이 눈에 띄게
+function barGrad(w, over) {
+  if (over) return 'linear-gradient(90deg,hsl(0,85%,86%) 0%,hsl(0,80%,72%) 55%,hsl(0,75%,58%) 100%)';   // 배정액 초과: 빨강
+  if (w < 0.95) return 'linear-gradient(90deg,' + rateBar(Math.max(0, w - 0.25)) + ',' + rateBar(w) + ')';
+  return 'linear-gradient(90deg,' + rateBar(0.5) + ' 0%,' + rateBar(0.6) + ' 45%,hsl(140,65%,62%) 85%,hsl(145,62%,55%) 100%)';
+}
+// 사용 비율(%): 소수 아래 버림. 100%는 사용액이 배정액 이상일 때만
+function pctOf(u, a) { const r = a > 0 ? u / a : 0; return r >= 1 ? Math.floor(r * 100 + 1e-9) : Math.min(99, Math.floor(r * 100 + 1e-9)); }
 function supplyStats(kind) {
   const rows = allRows(kind), cls = classNames(), use = {}; let common = 0; cls.forEach((c) => { use[c] = 0; });
   rows.forEach((r) => { const p = num(r.supply_price); parseSup(r).forEach((x) => { if (x.c === '학년공통') common += p * x.n; else if (x.c in use) use[x.c] += p * x.n; }); });
@@ -829,7 +841,7 @@ function renderSupplyBox() {
   // 반별 카드: 반 이름 옆에 집행 막대(반별배부액 대비, 예산 카드와 같은 모양). 잔액 0원이면 노랑 반짝, 잔액이 마이너스면 빨간 글자
   $('supClasses').innerHTML = st.cls.map((c) => { const u = st.use[c], left = st.alloc - u, rate = st.alloc > 0 ? u / st.alloc : 0;
     const zero = st.alloc > 0 && left === 0, minus = st.alloc > 0 && left < 0;
-    return '<div class="sup-cc border border-slate-200 rounded-lg px-3 py-2' + (zero ? ' sup-zero' : ' bg-white') + '" title="반별배부액 ' + fmt(st.alloc) + '원 중 ' + Math.round(rate * 100) + '% 사용 · 잔액 ' + fmt(left) + '원"><div class="flex items-center gap-2 text-xs font-semibold text-slate-600"><span class="shrink-0">' + esc(c) + '</span>' + execBar({ assigned: st.alloc, used: u }) + '</div>' +
+    return '<div class="sup-cc border border-slate-200 rounded-lg px-3 py-2' + (zero ? ' sup-zero' : ' bg-white') + '" title="반별배부액 ' + fmt(st.alloc) + '원 중 ' + pctOf(u, st.alloc) + '% 사용 · 잔액 ' + fmt(left) + '원"><div class="flex items-center gap-2 text-xs font-semibold text-slate-600"><span class="shrink-0">' + esc(c) + '</span>' + execBar({ assigned: st.alloc, used: u }) + '</div>' +
       '<div class="text-right font-bold' + (minus ? ' text-red-600' : '') + '">' + fmt(u) + '</div><div class="text-right text-xs' + (minus ? ' text-red-600 font-bold' : ' text-slate-500') + '">잔액 ' + fmt(left) + '</div></div>'; }).join('');
 }
 
@@ -1081,7 +1093,7 @@ async function load(fresh) {
   const [b, s, sr, cfg, ls, gen, tot] = await Promise.all([getCol('data_budget'), getCol('data_supply'), getCol(SHEET_COL), GP.getCfg('budget_sheets', { sheets: [] }), GP.getLists(), APP.getGeneral(), GP.getCfg('supply_totals', {})]);
   if (gen && num(gen.year)) curYear = num(gen.year); supplyTotals = (tot && typeof tot === 'object') ? tot : {};
   data = { budget: b.map((r) => Object.assign({}, r)), supply: s.map((r) => Object.assign({}, r)), sheetRows: sr.map((r) => Object.assign({}, r)) };
-  sheets = Array.isArray(cfg.sheets) ? cfg.sheets : []; sheetSeed = (cfg && cfg.seed) || {}; lists = ls; colWidths = (await GP.getCfg('budget_cols', {})) || {};
+  sheets = Array.isArray(cfg.sheets) ? cfg.sheets : []; sheetSeed = (cfg && cfg.seed) || {}; lists = ls; colWidths = (await GP.getCfg('budget_cols', {})) || {}; budgetLayout = (await GP.getCfg('budget_layout', {})) || {};
   // 추가한 예산 페이지는 만든 학년도에만 보임(학급운영비는 기본 페이지라 항상). 학년도 표시가 없던 예전 페이지는 만든 날짜(또는 입력한 줄의 학년도)로 정해 저장
   const noYear = sheets.filter((x) => x.id !== 'classfee' && !num(x.year));
   if (noYear.length) {

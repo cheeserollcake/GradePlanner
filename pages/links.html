@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>바로가기</title>
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201h">
-  <script src="../assets/js/gp-icons.js?v=20261201h"></script>
-  <script src="../assets/js/fb-boot.js?v=20261201h"></script>
-  <script src="../assets/js/firebase-config.js?v=20261201h"></script>
-  <script src="../assets/js/gas-shim.js?v=20261201h"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201k">
+  <script src="../assets/js/gp-icons.js?v=20261201k"></script>
+  <script src="../assets/js/fb-boot.js?v=20261201k"></script>
+  <script src="../assets/js/firebase-config.js?v=20261201k"></script>
+  <script src="../assets/js/gas-shim.js?v=20261201k"></script>
   <style>body{font-family:'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',sans-serif;background:#f8fafc}
   .card.dragging{opacity:.6;box-shadow:0 8px 24px rgba(0,0,0,.2)}
   .tools .grip{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;font-style:normal;padding:4px 6px;letter-spacing:-2px;color:#6b7280}
@@ -18,7 +18,7 @@
   .pop button.sw{width:30px;height:30px;border-radius:8px;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1}
   .pop button.none{width:100%;font-size:0.75rem;padding:4px;border-radius:6px;background:#f1f5f9}
 </style>
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261201h">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261201k">
 </head>
 <body class="px-4 md:px-6 pb-6 text-slate-800" style="padding-top:10px">
 <div class="max-w-4xl mx-auto space-y-4">
@@ -32,7 +32,7 @@
 <div id="colorPop" class="pop"></div>
 <div id="modal" class="hidden fixed inset-0 bg-black/40 z-50 items-center justify-center p-4">
   <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-3">
-    <h3 class="font-bold text-lg">바로가기 추가</h3>
+    <h3 id="fTitle" class="font-bold text-lg">바로가기 추가</h3>
     <label class="block text-sm font-semibold">이름<input id="fName" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="예: 학교 홈페이지" maxlength="60"></label>
     <label class="block text-sm font-semibold">주소(URL)<input id="fUrl" inputmode="url" autocapitalize="off" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="https://"></label>
     <label class="block text-sm font-semibold">메모 <span class="font-normal text-slate-400">(선택)</span><textarea id="fMemo" rows="2" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" placeholder="이름 아래에 작게 표시됩니다"></textarea></label>
@@ -59,9 +59,10 @@ async function load(){
   $('list').innerHTML=rows.map(r=>'<div data-card="'+r._id+'" class="card border border-slate-200 rounded-xl p-4 shadow-sm flex items-start justify-between gap-2" style="background:'+esc(r.color||'#fff')+'">'+
    '<div class="min-w-0"><a class="font-bold text-blue-600 hover:underline break-all" target="_blank" rel="noopener" href="'+esc(/^https?:\/\//i.test(String(r.url||'').trim())?String(r.url).trim():'https://'+String(r.url||'').trim().replace(/^[a-z]+:/i,''))+'">'+esc(r.name||r.url)+'</a>'+
    (r.memo?'<div class="text-sm text-black mt-0.5 whitespace-pre-line break-words">'+esc(r.memo)+'</div>':'')+'</div>'+
-   '<div class="tools shrink-0 flex items-center text-slate-500"><i class="grip" title="끌어서 순서 변경">⠿</i><button data-color="'+r._id+'" title="배경색">🎨</button><button data-id="'+r._id+'" class="del hover:text-red-600" title="삭제">'+TRASH+'</button></div></div>').join('');
+   '<div class="tools shrink-0 flex items-center text-slate-500"><i class="grip" title="끌어서 순서 변경">⠿</i><button data-color="'+r._id+'" title="배경색">🎨</button><button data-edit="'+r._id+'" class="hover:text-indigo-600" title="수정" aria-label="수정">'+(window.GPI?GPI.svg('edit',16):'✏️')+'</button><button data-id="'+r._id+'" class="del hover:text-red-600" title="삭제">'+TRASH+'</button></div></div>').join('');
   document.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{ if(confirm('삭제할까요?')){ await GP.commit([{type:'delete',col:'data_links',id:b.dataset.id}]); load(); }});
   document.querySelectorAll('[data-color]').forEach(b=>b.onclick=(e)=>{ e.stopPropagation(); openColor(b); });
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openForm(cur.find(x=>x._id===b.dataset.edit)));
 }
 // ---- 배경색 ----
 let colorFor=null;
@@ -88,7 +89,11 @@ const endDrag=async()=>{ if(!drag) return; const d=drag; drag=null; d.card.class
   if(ops.length) await GP.commit(ops); };
 $('list').addEventListener('pointerup',endDrag); $('list').addEventListener('pointercancel',endDrag);
 const show=(v)=>{ $('modal').classList.toggle('hidden',!v); $('modal').classList.toggle('flex',v); };
-$('add').onclick=()=>{ $('fName').value=''; $('fUrl').value=''; $('fMemo').value=''; $('fErr').classList.add('hidden'); show(true); $('fName').focus(); };
+// 추가·수정 공통 창 (editing: 고치는 바로가기, 없으면 새로 추가)
+let editing=null;
+function openForm(row){ editing=row||null; $('fName').value=row?row.name||'':''; $('fUrl').value=row?row.url||'':''; $('fMemo').value=row?row.memo||'':''; $('fErr').classList.add('hidden');
+  $('fTitle').textContent=row?'바로가기 수정':'바로가기 추가'; $('fOk').textContent=row?'저장':'추가'; show(true); $('fName').focus(); }
+$('add').onclick=()=>openForm(null);
 $('fNo').onclick=()=>show(false);
 $('modal').addEventListener('keydown',(e)=>{ if(e.key==='Escape') show(false); });
 $('fOk').onclick=async()=>{
@@ -96,8 +101,11 @@ $('fOk').onclick=async()=>{
   const err=!name?'이름을 입력하세요.':!url?'주소(URL)를 입력하세요.':''; if(err){ $('fErr').textContent=err; $('fErr').classList.remove('hidden'); return; }
   if(!/^https?:\/\//i.test(url)) url='https://'+url;
   $('fOk').disabled=true;
-  try{ const rows=await GP.getCol('data_links'); const data={name,url,order:rows.length+1}; if(memo) data.memo=memo;
-    await GP.commit([{type:'set',col:'data_links',id:GP.newId('data_links'),data}]); show(false); load();
+  try{
+    if(editing){ await GP.commit([{type:'set',merge:true,col:'data_links',id:editing._id,data:{name,url,memo}}]); }   // 이름·주소·메모만 고침(색·순서는 그대로)
+    else { const rows=await GP.getCol('data_links'); const data={name,url,order:rows.length+1}; if(memo) data.memo=memo;
+      await GP.commit([{type:'set',col:'data_links',id:GP.newId('data_links'),data}]); }
+    show(false); load();
   }catch(e){ $('fErr').textContent='저장하지 못했습니다: '+e.message; $('fErr').classList.remove('hidden'); }
   $('fOk').disabled=false;
 };

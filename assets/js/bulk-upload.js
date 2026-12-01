@@ -6,6 +6,8 @@
 (function () {
   'use strict';
   const str = (v) => (v === null || v === undefined ? '' : String(v)).trim();
+  // 숫자 칸이 '1234.00000' 처럼 소수점 아래 0이 붙어 저장된 파일(일부 스프레드시트 프로그램)도 원래 숫자 '1234' 로 읽음
+  const clean = (v) => { const t = str(v); const m = t.match(/^(-?\d+)\.0+$/); return m ? m[1] : t; };
   const normH = (s) => str(s).replace(/\s+/g, '').replace(/[()（）]/g, '').replace(/\(필수\)|필수/g, '').toLowerCase();
   const EX = '예시';
 
@@ -53,7 +55,7 @@
       if (h < 0) { if (!g.some((r) => r.some((c) => str(c)))) continue; h = -1; map = {}; cols.forEach((_, i) => { map[i] = i; }); }
       const out = [];
       g.slice(h + 1).forEach((r, j) => {
-        const rec = {}; cols.forEach((c, i) => { rec[c.key] = map[i] === undefined ? '' : str(r[map[i]]); });
+        const rec = {}; cols.forEach((c, i) => { rec[c.key] = map[i] === undefined ? '' : clean(r[map[i]]); });
         Object.defineProperty(rec, '__row', { value: h + 2 + j });   // 엑셀에서 보이는 행 번호
         if (!cols.some((c) => rec[c.key])) return;   // 빈 줄
         if (str(r[map[0]]).indexOf(EX + ')') === 0) return;   // 양식의 작성 예시 줄

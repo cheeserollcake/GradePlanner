@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201h">
-  <script src="../assets/js/gp-icons.js?v=20261201h"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201k">
+  <script src="../assets/js/gp-icons.js?v=20261201k"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>학년 개요</title>
-  <script src="../assets/js/fb-boot.js?v=20261201h"></script>
-  <script src="../assets/js/firebase-config.js?v=20261201h"></script>
-  <script src="../assets/js/gas-shim.js?v=20261201h"></script>
-  <script src="../assets/js/app-data.js?v=20261201h"></script>
+  <script src="../assets/js/fb-boot.js?v=20261201k"></script>
+  <script src="../assets/js/firebase-config.js?v=20261201k"></script>
+  <script src="../assets/js/gas-shim.js?v=20261201k"></script>
+  <script src="../assets/js/app-data.js?v=20261201k"></script>
   <style>
     body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; background:#f8fafc; }
     .cell { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
@@ -37,7 +37,7 @@
     .row-today td:first-child { box-shadow: inset 3px 0 0 #2563eb, inset 0 3px 0 #2563eb, inset 0 -3px 0 #2563eb; }
     .row-today td:last-child { box-shadow: inset -3px 0 0 #2563eb, inset 0 3px 0 #2563eb, inset 0 -3px 0 #2563eb; }
   </style>
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261201h">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261201k">
 </head>
 <body class="px-4 md:px-6 pb-6 text-slate-800" style="padding-top:10px">
 <div class="max-w-7xl mx-auto space-y-6">
@@ -148,12 +148,13 @@ async function renderCards() {
   const col = (t) => 'hsl(' + hue(t).toFixed(0) + ',70%,74%)';
   const bar = (c) => {   // 예산 페이지와 같은 사용 비율 막대 (사용액 ÷ 배정액)
     if (c.bar === false) return ''; const a = Number(c.assigned) || 0, u = Number(c.used) || 0; if (!(a > 0)) return '';
-    const r = u / a, w = Math.max(0, Math.min(1, r));
-    return '<span class="ex-bar" title="집행률 ' + Math.round(r * 100) + '%"><i style="width:' + (w * 100).toFixed(1) + '%;background:linear-gradient(90deg,' + col(Math.max(0, w - 0.25)) + ',' + col(w) + ')"></i></span><span class="ex-pct">' + Math.round(r * 100) + '%</span>';
+    const r = u / a, w = Math.max(0, Math.min(1, r)), pct = r >= 1 ? Math.floor(r * 100 + 1e-9) : Math.min(99, Math.floor(r * 100 + 1e-9));   // 퍼센트는 버림(100%는 다 썼을 때만)
+    const g = r > 1 ? 'linear-gradient(90deg,hsl(0,85%,86%) 0%,hsl(0,80%,72%) 55%,hsl(0,75%,58%) 100%)' : w < 0.95 ? 'linear-gradient(90deg,' + col(Math.max(0, w - 0.25)) + ',' + col(w) + ')' : 'linear-gradient(90deg,' + col(0.5) + ' 0%,' + col(0.6) + ' 45%,hsl(140,65%,62%) 85%,hsl(145,62%,55%) 100%)';   // 초과는 빨강   // 95% 이상은 색이 급하게
+    return '<span class="ex-bar" title="집행률 ' + pct + '%"><i style="width:' + (w * 100).toFixed(1) + '%;background:' + g + '"></i></span><span class="ex-pct">' + pct + '%</span>';
   };
   document.getElementById('cards').innerHTML = cards.map((c, i) => '<div class="border border-slate-200 rounded-xl p-3 shadow-sm" style="background:' + (c.color || PAL[i % 5]) + '"><div class="flex items-center gap-2 font-bold text-sm border-b border-black/10 pb-1 mb-1"><span class="min-w-0 truncate">' + esc(c.name) + '</span>' + bar(c) + '</div>' +
     '<div class="flex justify-between text-xs"><span>배정액</span><b>' + fmt(c.assigned) + '</b></div><div class="flex justify-between text-xs"><span>사용액</span><b>' + fmt(c.used) + '</b></div>' +
-    '<div class="flex justify-between text-sm mt-1 pt-1 border-t border-black/10"><span>잔액</span><b class="' + (c.balance < 0 ? 'text-red-600' : 'text-blue-700') + '">' + fmt(c.balance) + '</b></div></div>').join('');
+    '<div class="flex justify-between text-sm mt-1 pt-1 border-t border-black/10"><span>잔액</span><b class="' + (c.balance < 0 ? 'text-red-600' : c.balance === 0 ? 'text-slate-400 font-bold' : 'text-blue-700') + '">' + fmt(c.balance) + '</b></div></div>').join('');
 }
 function renderRows() {
   const t = GP.ymd(todayDate());
