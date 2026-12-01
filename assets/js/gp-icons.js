@@ -71,9 +71,11 @@
     let lastCss = '', lastKey = '';
     const apply = () => {
       const k = keyOf(), n = get(k); lastKey = k + ':' + n;
-      const w = n === 3 ? 'none' : (caps ? 'min(' + caps[n] + 'px,' + pct[n] + '%)' : pct[n] + '%');
+      // zoomComp: 글씨 크기를 키우면(페이지 확대) 폭 비율도 같이 늘려 칸이 좁아지지 않게 (필요하면 가로로 밀어 봄)
+      const bz = o.zoomComp ? (parseFloat(getComputedStyle(document.body).zoom) || 1) : 1, pc = (v) => +(v * bz).toFixed(2);
+      const w = n === 3 ? (bz > 1 ? pc(100) + '%' : 'none') : (caps ? 'min(' + caps[n] + 'px,' + pc(pct[n]) + '%)' : pc(pct[n]) + '%');
       const z = Math.max(0.72, Math.min(1.18, Math.pow(0.85, n - defOf(k)))).toFixed(3);   // 휴대폰 배율은 72% ~ 118% 사이
-      const css = '@media (min-width:700px){html body ' + o.sel + '{max-width:' + w + ' !important;' + (n === 3 ? '' : 'width:100%;') + 'margin-left:auto !important;margin-right:auto !important}}' +
+      const css = '@media (min-width:700px){html body ' + o.sel + '{max-width:' + w + ' !important;' + (bz > 1 ? 'width:' + w + ' !important;' : (n === 3 ? '' : 'width:100%;')) + 'margin-left:auto !important;margin-right:auto !important}}' +
         '@media (max-width:699.98px){html body ' + (o.zoomSel || o.sel) + '{zoom:' + z + '}}';
       let st = document.getElementById('gp-wide-page'); if (!st) { st = document.createElement('style'); st.id = 'gp-wide-page'; document.head.appendChild(st); }
       if (css !== lastCss) { st.textContent = css; lastCss = css; }

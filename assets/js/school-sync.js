@@ -93,17 +93,18 @@
     // ---- 파이어베이스 읽기·쓰기 (REST)
     const val = (v) => { if (!v) return null; if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return Number(v.integerValue); if ('doubleValue' in v) return v.doubleValue; if ('booleanValue' in v) return v.booleanValue; if ('timestampValue' in v) return v.timestampValue; if ('nullValue' in v) return null;
       if ('arrayValue' in v) return (v.arrayValue.values || []).map(val); if ('mapValue' in v) { const o = {}; Object.entries(v.mapValue.fields || {}).forEach(([k, x]) => { o[k] = val(x); }); return o; } return null; };
+    const errText = async (r) => { try { const j = await r.json(); return j && j.error && j.error.message ? ' — ' + j.error.message : ''; } catch (e) { return ''; } };
     const docObj = (d) => { const o = {}; Object.entries(d.fields || {}).forEach(([k, x]) => { o[k] = val(x); }); return o; };
     async function listCol(name) {
       let out = [], tok = '';
-      do { const r = await http('GET', FS + col(name) + '?pageSize=1000' + keyQ + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')); if (!r.ok) throw new Error(name + ' 읽기 실패 (' + r.status + ')'); const j = await r.json(); (j.documents || []).forEach((d) => out.push(docObj(d))); tok = j.nextPageToken || ''; } while (tok);
+      do { const r = await http('GET', FS + col(name) + '?pageSize=1000' + keyQ + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')); if (!r.ok) throw new Error(name + ' 읽기 실패 (' + r.status + ')' + (await errText(r))); const j = await r.json(); (j.documents || []).forEach((d) => out.push(docObj(d))); tok = j.nextPageToken || ''; } while (tok);
       return out;
     }
-    async function getCfg(id) { const r = await http('GET', FS + col('app_config') + '/' + id + '?x=1' + keyQ); if (r.status === 404) return null; if (!r.ok) throw new Error('설정 읽기 실패 (' + r.status + ')'); const o = docObj(await r.json()); try { return o.json ? JSON.parse(o.json) : null; } catch (e) { return null; } }
+    async function getCfg(id) { const r = await http('GET', FS + col('app_config') + '/' + id + (GPC.apiKey ? '?key=' + encodeURIComponent(GPC.apiKey) : '')); if (r.status === 404) return null; if (!r.ok) throw new Error('설정 읽기 실패 (' + r.status + ')' + (await errText(r))); const o = docObj(await r.json()); try { return o.json ? JSON.parse(o.json) : null; } catch (e) { return null; } }
     async function setCfg(id, obj) {
       const body = { fields: { json: { stringValue: JSON.stringify(obj) }, updatedAt: { stringValue: new Date().toISOString() } } };
       const r = await http('PATCH', FS + col('app_config') + '/' + id + '?updateMask.fieldPaths=json&updateMask.fieldPaths=updatedAt' + keyQ, JSON.stringify(body));
-      if (!r.ok) throw new Error('기록 저장 실패 (' + r.status + ')');
+      if (!r.ok) throw new Error('기록 저장 실패 (' + r.status + ')' + (await errText(r)));
     }
     // ---- 날짜 글자 해석: "2026년 12월 01일 (화)" · "2026-12-01" · 타임스탬프
     function toDate(s) {
@@ -160,6 +161,7 @@
     const WD = ['월', '화', '수', '목', '금'];
     const label = (k) => { const [w, d, p, r] = k.split('|'); const dt = addDays(new Date(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10)), +d); return (dt.getMonth() + 1) + '/' + dt.getDate() + '(' + WD[+d] + ') ' + PNAME[p] + ' ' + (ROOMNAME[r] || r); };
     async function apply(P, say) {
+      say('기록 저장 권한을 확인하는 중…'); await setCfg('school_sync_log', { cells: P.mine, at: new Date().toISOString() });   // 학교 앱을 바꾸기 전에 기록을 저장할 수 있는지 먼저 확인
       const done = Object.assign({}, P.keep); let n = 0; const total = P.add.length + P.upd.length + P.del.length;
       const items = P.add.map((k) => { const [w, d, p, r] = k.split('|'); return { week: w, d: +d, p: +p, room: r, cls: P.W[k] }; });
       for (let i = 0; i < items.length; i += 50) { const part = items.slice(i, i + 50); say('넣는 중… ' + (n + part.length) + ' / ' + total); await call('saveBookings', part); part.forEach((it) => { done[it.week + '|' + it.d + '|' + it.p + '|' + it.room] = it.cls; }); n += part.length; }
