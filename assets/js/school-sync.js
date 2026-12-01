@@ -114,7 +114,7 @@
     // ---- 학교 앱 기능 부르기 (학교 앱 화면 안의 google.script.run)
     function appWin() {
       const cands = [W0]; try { for (let i = 0; i < W0.frames.length; i++) cands.push(W0.frames[i]); } catch (e) { /* 무시 */ }
-      for (const w of cands) { try { if (w.google && w.google.script && w.google.script.run) return w; } catch (e) { /* 다른 출처 */ } }
+      for (const w of cands) { try { if (w.google && w.google.script && w.google.script.run && w.document.getElementById('bulkBtn') && w.document.getElementById('legend')) return w; } catch (e) { /* 다른 출처 */ } }   // 빛가온 특별실 앱 화면인지(일괄 입력 버튼·범례) 확인
       return null;
     }
     const call = (fn, ...args) => new Promise((res, rej) => { const w = appWin(); if (!w) return rej(new Error('학교 앱 기능을 찾지 못했습니다.')); w.google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args); });
@@ -170,11 +170,11 @@
     }
     // ---- 화면: 오른쪽 아래 버튼 + 확인 창
     function ui() {
-      if (document.getElementById('gpss-btn')) return;
+      if (W0.__gpssOpen) return;
       const st = document.createElement('style');
       st.textContent = '#gpss-btn{position:fixed;right:16px;bottom:16px;z-index:99999;padding:10px 16px;border-radius:999px;border:0;background:#4f78f2;color:#fff;font:700 14px sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer}#gpss-box{position:fixed;right:16px;bottom:64px;z-index:99999;width:min(420px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:#fff;color:#0f172a;border-radius:14px;padding:16px;font:14px/1.5 sans-serif;box-shadow:0 12px 36px rgba(0,0,0,.45)}#gpss-box h3{margin:0 0 8px;font-size:16px}#gpss-box .r{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #eef2f7}#gpss-box details{margin-top:6px;font-size:12px;color:#475569}#gpss-box .b{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}#gpss-box button{padding:8px 14px;border-radius:9px;border:0;font-weight:700;cursor:pointer}#gpss-box .go{background:#4f78f2;color:#fff}#gpss-box .no{background:#f1f5f9}#gpss-box .msg{color:#475569;margin-top:8px}';
       document.head.appendChild(st);
-      const b = document.createElement('button'); b.id = 'gpss-btn'; b.textContent = 'GradePlanner와 맞추기'; document.body.appendChild(b);
+      const b = { set onclick(f) { W0.__gpssOpen = f; } };   // 버튼은 바깥 화면(script.google.com)에 있고, 누르면 메시지로 이 창을 엶
       b.onclick = async () => {
         let box = document.getElementById('gpss-box'); if (box) { box.remove(); return; }
         box = document.createElement('div'); box.id = 'gpss-box'; document.body.appendChild(box);
@@ -192,13 +192,34 @@
         } catch (e) { say('<span style="color:#dc2626">' + (e && e.message ? e.message : e) + '</span>'); }
       };
     }
-    let tries = 0; (function wait() { if (appWin() && document.body) return ui(); if (++tries < 60) setTimeout(wait, 500); })();
+    // ---- 바깥 화면(script.google.com): 오른쪽 아래 버튼. 안쪽(학교 앱 화면)에서 매크로가 준비되면 파란 버튼, 아니면 확인할 점을 알려 줌
+    if (/(^|\.)script\.google\.com$/.test(location.hostname)) {
+      if (window.top !== window) return;
+      const st = document.createElement('style');
+      st.textContent = '#gpss-top{position:fixed;right:16px;bottom:16px;z-index:2147483647;padding:10px 16px;border-radius:999px;border:0;color:#fff;font:700 14px sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;background:#64748b}#gpss-top.ok{background:#4f78f2}#gpss-top.bad{background:#dc2626}#gpss-help{position:fixed;right:16px;bottom:64px;z-index:2147483647;width:min(420px,calc(100vw - 32px));background:#fff;color:#0f172a;border-radius:14px;padding:16px;font:14px/1.6 sans-serif;box-shadow:0 12px 36px rgba(0,0,0,.45)}#gpss-help ol{margin:6px 0 0;padding-left:20px}';
+      (document.head || document.documentElement).appendChild(st);
+      const b = document.createElement('button'); b.id = 'gpss-top'; b.textContent = 'GradePlanner 연결 중…'; document.body.appendChild(b);
+      let ready = false, src = null;
+      window.addEventListener('message', (e) => { if (e.data && e.data.gpss === 'ready') { ready = true; src = e.source; b.className = 'ok'; b.textContent = 'GradePlanner와 맞추기'; const h = document.getElementById('gpss-help'); if (h) h.remove(); } });
+      setTimeout(() => { if (!ready) { b.className = 'bad'; b.textContent = '매크로 확인 필요 (눌러 보세요)'; } }, 15000);
+      b.onclick = () => {
+        if (ready && src) { src.postMessage({ gpss: 'open' }, '*'); return; }
+        let h = document.getElementById('gpss-help'); if (h) { h.remove(); return; }
+        h = document.createElement('div'); h.id = 'gpss-help';
+        h.innerHTML = '<b>매크로가 학교 앱 화면 안쪽에서 실행되지 않았습니다.</b><ol><li>크롬 주소창에 <b>chrome://extensions</b> 입력 → Tampermonkey [세부정보] → <b>사용자 스크립트 허용</b>을 켭니다. (그 메뉴가 없으면 오른쪽 위 <b>개발자 모드</b>를 켭니다)</li><li>Tampermonkey 아이콘 → 대시보드에서 <b>GradePlanner → 빛가온 특별실 앱 연동</b>이 켜져 있는지 확인합니다.</li><li>이 페이지를 새로고침(F5)합니다.</li></ol><div style="margin-top:6px;color:#64748b;font-size:12px">' + (ready ? '' : '연결을 기다리는 중입니다. 위를 확인한 뒤 새로고침하세요.') + '</div>';
+        document.body.appendChild(h);
+      };
+      return;
+    }
+    // ---- 안쪽(학교 앱 화면): 학교 앱 기능을 찾으면 바깥 화면에 '준비됨'을 알리고, 버튼을 누르면 확인 창을 엶
+    window.addEventListener('message', (e) => { if (e.data && e.data.gpss === 'open' && W0.__gpssOpen) W0.__gpssOpen(); });
+    let tries = 0; (function wait() { if (appWin() && document.body) { ui(); try { window.top.postMessage({ gpss: 'ready' }, '*'); } catch (e) { /* 무시 */ } setInterval(() => { try { window.top.postMessage({ gpss: 'ready' }, '*'); } catch (e) { /* 무시 */ } }, 3000); return; } if (++tries < 120) setTimeout(wait, 500); })();
     W0.__gpssTest = { plan, apply, label };   // 시험용
   }
 
   function userScript(GPC) {
-    return '// ==UserScript==\n// @name         GradePlanner → 빛가온 특별실 앱 연동\n// @namespace    gradeplanner\n// @version      ' + new Date().toISOString().slice(0, 10).replace(/-/g, '.') + '\n' +
-      '// @description  GradePlanner 특별실 시간표를 학교 특별실 사용 공유 앱에 학년-반으로 넣기·고치기·지우기\n// @match        https://*.googleusercontent.com/userCodeAppPanel*\n// @grant        GM_xmlhttpRequest\n// @grant        unsafeWindow\n// @connect      firestore.googleapis.com\n// @run-at       document-idle\n// ==/UserScript==\n' +
+    return '// ==UserScript==\n// @name         GradePlanner → 빛가온 특별실 앱 연동\n// @namespace    gradeplanner\n// @version      ' + new Date().toISOString().slice(0, 16).replace(/[-:]/g, '.').replace('T', '.') + '\n' +
+      '// @description  GradePlanner 특별실 시간표를 학교 특별실 사용 공유 앱에 학년-반으로 넣기·고치기·지우기\n// @match        ' + SCHOOL_URL.replace(/\/exec$/, '/*') + '\n// @match        https://*.googleusercontent.com/userCodeAppPanel*\n// @grant        GM_xmlhttpRequest\n// @grant        unsafeWindow\n// @connect      firestore.googleapis.com\n// @run-at       document-idle\n// ==/UserScript==\n' +
       '(' + macro.toString() + ')(' + JSON.stringify(GPC) + ');\n';
   }
 

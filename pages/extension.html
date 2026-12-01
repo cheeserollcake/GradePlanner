@@ -2,12 +2,12 @@
 <html lang="ko">
 <head>
   <script>window.__GP_PAGE__ = 'p10';</script>
-  <script src="../assets/js/fb-boot.js?v=20261201d"></script>
+  <script src="../assets/js/fb-boot.js?v=20261201f"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201d">
-  <script src="../assets/js/gp-icons.js?v=20261201d"></script>
-  <script src="../assets/js/firebase-config.js?v=20261201d"></script>
-  <script src="../assets/js/gas-shim.js?v=20261201d"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261201f">
+  <script src="../assets/js/gp-icons.js?v=20261201f"></script>
+  <script src="../assets/js/firebase-config.js?v=20261201f"></script>
+  <script src="../assets/js/gas-shim.js?v=20261201f"></script>
 
   
   <meta charset="UTF-8">
@@ -19,7 +19,7 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     #zoom-zone { touch-action: none; }
   </style>
-<link rel="stylesheet" href="../assets/css/lock.css?v=20261201d"><script src="../assets/js/ext-viewer.js?v=20261109c"></script>  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261109c">
+<link rel="stylesheet" href="../assets/css/lock.css?v=20261201f"><script src="../assets/js/ext-viewer.js?v=20261109c"></script>  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261109c">
 </head>
 <body class="bg-gray-50 min-h-screen flex items-center justify-center relative font-sans m-0 p-0 overflow-hidden">
 
@@ -231,8 +231,8 @@
       try {
         if (extPdfSrc !== id || !extPdfDoc) {
           v.innerHTML = '<p class="text-slate-400 py-10">PDF를 여는 중...</p>';
-          const pdfjs = await import('../assets/js/pdfjs/pdf.min.mjs?v=20261201d');
-          pdfjs.GlobalWorkerOptions.workerSrc = new URL('../assets/js/pdfjs/pdf.worker.min.mjs?v=20261201d', location.href).href;
+          const pdfjs = await import('../assets/js/pdfjs/pdf.min.mjs?v=20261201f');
+          pdfjs.GlobalWorkerOptions.workerSrc = new URL('../assets/js/pdfjs/pdf.worker.min.mjs?v=20261201f', location.href).href;
           let data; if (/^data:/.test(id)) { const b = atob(id.split(',')[1] || ''); data = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) data[i] = b.charCodeAt(i); } else data = new Uint8Array(await (await fetch(id)).arrayBuffer());
           extPdfDoc = await pdfjs.getDocument({ data }).promise; extPdfSrc = id;
         }
