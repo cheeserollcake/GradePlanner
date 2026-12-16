@@ -47,12 +47,12 @@
     const o = { mode: S.mode, bg: S.bg };
     const p32 = await pngBlobBytes(draw(32, o)), p180 = await pngBlobBytes(draw(180, Object.assign({}, o, { fill: true })));
     const files = [
-      { name: 'favicon.ico', bytes: ico(p32) },
-      { name: 'apple-touch-icon.png', bytes: p180 }, { name: 'apple-touch-icon-precomposed.png', bytes: p180 },
-      { name: 'assets/icons/favicon-32.png', bytes: p32 }, { name: 'assets/icons/apple-touch-icon.png', bytes: p180 },
-      { name: 'assets/icons/icon-192.png', bytes: await pngBlobBytes(draw(192, o)) },
-      { name: 'assets/icons/icon-512.png', bytes: await pngBlobBytes(draw(512, o)) },
-      { name: 'assets/icons/icon-512-maskable.png', bytes: await pngBlobBytes(draw(512, Object.assign({}, o, { fill: true, pad: 0.1 }))) }
+      { name: 'assets/icons/gp-favicon.ico', bytes: ico(p32) },
+      { name: 'assets/icons/gp-touch-180.png', bytes: p180 },
+      { name: 'assets/icons/gp-32.png', bytes: p32 },
+      { name: 'assets/icons/gp-192.png', bytes: await pngBlobBytes(draw(192, o)) },
+      { name: 'assets/icons/gp-512.png', bytes: await pngBlobBytes(draw(512, o)) },
+      { name: 'assets/icons/gp-512-maskable.png', bytes: await pngBlobBytes(draw(512, Object.assign({}, o, { fill: true, pad: 0.1 }))) }
     ];
     const a = document.createElement('a'); a.href = URL.createObjectURL(window.XlsxLite.zipBlob(files)); a.download = '웹앱_아이콘_파일.zip';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
@@ -62,7 +62,7 @@
     const { toast, esc, BTN_P, BTN_G, CARD } = h; const GP = window.GP;
     const col = () => GP.db.collection('gp_global');
     let cur = null; try { const d = await col().doc('app_icon').get(); cur = d.exists ? d.data() : null; } catch (e) { cur = null; }
-    const curSrc = cur && cur.i192 ? cur.i192 : '../assets/icons/icon-192.png?v=' + (window.__GP_VER__ || '');
+    const curSrc = cur && cur.i192 ? cur.i192 : '../assets/icons/gp-192.png?v=' + (window.__GP_VER__ || '');
     const prev = (src, r, sz, label) => '<div class="flex flex-col items-center gap-1"><img src="' + src + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;border-radius:' + r + ';box-shadow:0 1px 4px rgba(0,0,0,.18);background:#fff;object-fit:cover"><span class="text-xs text-slate-400">' + label + '</span></div>';
     el.innerHTML = '<div class="' + CARD + '"><h2 class="font-bold text-lg">웹앱 아이콘 <span class="text-xs font-normal text-slate-400">모든 학년 공통 · 브라우저 탭과 홈 화면에 보이는 그림</span></h2>' +
       '<div class="flex flex-wrap items-start" style="gap:1rem 2rem">' +
