@@ -12,6 +12,8 @@
     if (code === 'auth/popup-blocked') return '브라우저가 로그인 창을 막았습니다. 팝업을 허용한 뒤 다시 눌러 주세요.';
     if (code === 'auth/unauthorized-domain') return '이 사이트 주소(' + location.hostname + ')가 Firebase 승인된 도메인에 없습니다. Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 추가해 주세요.';
     if (code === 'auth/operation-not-allowed') return 'Firebase 콘솔 > Authentication > 로그인 방법에서 Google 로그인을 사용 설정해 주세요.';
+    // 구글 로그인은 처음 쓰는 구글 계정을 Firebase 사용자로 새로 등록하므로, '생성(가입) 사용'을 끄면 이 오류가 납니다.
+    if (code === 'auth/admin-restricted-operation') return 'Firebase에서 새 사용자 등록(가입)이 꺼져 있어 구글 로그인을 할 수 없습니다. Firebase 콘솔(' + ((window.FIREBASE_CONFIG || {}).projectId || '') + ') > 빌드 > Authentication > 설정 탭 > 사용자 작업에서 "생성(가입) 사용"을 켜고 저장한 뒤 다시 시도해 주세요.';
     if (code === 'auth/configuration-not-found') return 'Firebase Authentication이 아직 시작되지 않았습니다. Firebase 콘솔(' + ((window.FIREBASE_CONFIG || {}).projectId || '') + ') > 빌드 > Authentication > 시작하기를 누르고, 로그인 방법에서 Google을 사용 설정(프로젝트 지원 이메일 선택 후 저장)해 주세요.';
     return (e && e.message) || String(e);
   }

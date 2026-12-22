@@ -703,6 +703,25 @@
     return summary;
   }
 
+  // ------------------------------------------------------------ 일정 글의 링크 (학년 개요·홈)
+  //  [제목](주소) → 제목만 파란 굵은 글씨 링크,  그냥 쓴 주소(https://…, www.…) → 그 주소가 링크.  나머지 글은 그대로(HTML 이스케이프).
+  //  http/https 주소만 링크로 만듭니다(javascript: 같은 주소는 글자 그대로 둠).
+  const escH = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const LINK_RE = /\[([^\]\n]+)\]\(\s*((?:https?:\/\/|www\.)[^\s)]+)\s*\)|((?:https?:\/\/|www\.)[^\s<>"']+)/gi;
+  function linkify(text) {
+    const s = String(text ?? ''); let out = '', last = 0, m;
+    const a = (url, label, cls) => '<a href="' + escH(/^www\./i.test(url) ? 'https://' + url : url) + '" target="_blank" rel="noopener noreferrer" class="' + cls + '" style="color:#2563eb">' + label + '</a>';
+    LINK_RE.lastIndex = 0;
+    while ((m = LINK_RE.exec(s))) {
+      out += escH(s.slice(last, m.index));
+      if (m[1]) { out += a(m[2], escH(m[1]), 'font-bold hover:underline'); last = LINK_RE.lastIndex; continue; }
+      let url = m[3], tail = '';
+      const t = url.match(/[.,;:!?)\]]+$/); if (t) { tail = t[0]; url = url.slice(0, -tail.length); }   // 문장 끝 마침표·괄호는 주소에서 뺌
+      out += a(url, escH(url), 'underline break-all') + escH(tail); last = LINK_RE.lastIndex;
+    }
+    return out + escH(s.slice(last));
+  }
+
   window.APP = { baseDate, dday, fmtDate, setYear, getVacations, renderDayCards, yearRange, yearOf, inRange, getGeneral, saveGeneral, holidayMap, buildSchedule, getDayState, saveDay, SEM_NAMES, getSemesterRows, saveSemesters,
-    listBaseItems, addBaseItems, updateBaseItem, deleteBaseItem, clearSemester, entryApplies, homeroomFor, syncTeachers, teacherNames, setTeacherNames, ensureTeachers, detectYears, deleteYear, exportYear, renderTermProgress, previewDelete, migrateYearTags };
+    listBaseItems, addBaseItems, updateBaseItem, deleteBaseItem, clearSemester, entryApplies, homeroomFor, syncTeachers, teacherNames, setTeacherNames, ensureTeachers, detectYears, deleteYear, linkify, exportYear, renderTermProgress, previewDelete, migrateYearTags };
 })();
