@@ -26,5 +26,31 @@
    "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "shortcuts": [
+  {
+   "name": "학년 개요",
+   "url": "./#/overview"
+  },
+  {
+   "name": "반별 일정",
+   "url": "./#/lookup-class"
+  },
+  {
+   "name": "월간 시간표 조회",
+   "url": "./#/timetable-monthly"
+  },
+  {
+   "name": "특별실 시간표",
+   "url": "./#/timetable-room"
+  },
+  {
+   "name": "강좌별 시간표 조회",
+   "url": "./#/lookup-course"
+  },
+  {
+   "name": "홈",
+   "url": "./#/home"
+  }
  ]
 }

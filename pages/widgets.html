@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>바탕화면 위젯</title>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261223g">
+  <style>
+    body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; background: #f8fafc; color: #1e293b; margin: 0; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 14px 16px 40px; }
+    h1 { font-size: 1.5rem; font-weight: 800; margin: 4px 0 6px; }
+    h2 { font-size: 1.1rem; font-weight: 800; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+    h2 .n { display: inline-flex; flex-shrink: 0; width: 24px; height: 24px; border-radius: 999px; background: #4f78f2; color: #fff; font-size: .8rem; align-items: center; justify-content: center; }
+    h3 { font-size: .95rem; font-weight: 800; margin: 14px 0 4px; color: #334155; }
+    .lead { color: #475569; font-size: .9rem; line-height: 1.7; margin: 0 0 16px; }
+    .sub { color: #64748b; font-size: .85rem; line-height: 1.6; margin: 0 0 8px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(15,23,42,.05); margin-bottom: 16px; }
+    ol, ul { margin: 6px 0 0; padding-left: 1.4em; line-height: 1.85; font-size: .9rem; color: #334155; }
+    ol { list-style: decimal; } ul { list-style: disc; }
+    li { margin-bottom: 4px; }
+    li ul { margin-top: 2px; }
+    .kbd, code { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1px 6px; font-size: .85em; font-family: inherit; font-weight: 700; white-space: nowrap; }
+    .note { font-size: .8125rem; color: #64748b; line-height: 1.7; margin-top: 10px; }
+    .tip { margin-top: 10px; border-radius: 10px; padding: 9px 12px; font-size: .85rem; line-height: 1.65; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+    .warn { margin-top: 10px; border-radius: 10px; padding: 9px 12px; font-size: .85rem; line-height: 1.65; background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .ok { margin-bottom: 16px; border-radius: 12px; padding: 10px 14px; font-size: .9rem; line-height: 1.6; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; display: none; }
+    .tabs { display: inline-flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 10px; margin: 6px 0 4px; }
+    .tabs button { border: 0; background: transparent; font: inherit; font-size: .875rem; font-weight: 700; color: #64748b; padding: 6px 14px; border-radius: 8px; cursor: pointer; }
+    .tabs button.on { background: #fff; color: #284bb8; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+    .pane { display: none; } .pane.on { display: block; }
+    .url { display: flex; gap: 6px; margin: 4px 0; }
+    .url input { flex: 1; min-width: 0; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: .8125rem; background: #f8fafc; color: #334155; }
+    .btn { border: 1px solid #cbd5e1; background: #fff; color: #334155; font: inherit; font-size: .8125rem; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+    .btn:hover { background: #f1f5f9; }
+    .gen { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 4px 0 8px; font-size: .85rem; color: #334155; }
+    .gen label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+    .gen select, .gen input { border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px 7px; font: inherit; font-weight: 400; background: #fff; }
+    .gen input { width: 76px; }
+    .btn.sm { padding: 3px 10px; font-size: .78rem; margin: 0 2px; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .presets { font-size: .8rem; color: #64748b; font-weight: 700; margin: 0 0 8px; }
+    .scrWrap { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8px; }
+    .scrSide { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+    .scr { position: relative; width: 420px; max-width: 100%; background: linear-gradient(135deg, #dbeafe, #e0e7ff); border: 6px solid #334155; border-radius: 8px; overflow: hidden; touch-action: none; }
+    .scr .task { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: #475569; opacity: .8; }
+    .win { position: absolute; background: #fff; border: 2px solid #2563eb; border-radius: 3px; box-shadow: 0 2px 6px rgba(37,99,235,.35); cursor: move; overflow: hidden; }
+    .win .wbar { height: 9px; background: #4f78f2; color: #fff; font-size: 7px; line-height: 9px; padding: 0 3px; white-space: nowrap; overflow: hidden; }
+    .win .wsz { position: absolute; inset: 9px 0 0 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #1e40af; text-align: center; line-height: 1.3; }
+    .win .wres { position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, #2563eb 50%); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>바탕화면 위젯</h1>
+  <p class="lead">이 사이트를 크롬이나 엣지에서 <b>앱으로 설치</b>하면 탭과 주소창 없는 별도 창으로 열려서 위젯처럼 쓸 수 있어요. 새 프로그램을 깔지 않고 브라우저 기능만 써요. 컴퓨터를 켤 때 자동으로 뜨게 할 수도 있어요.</p>
+  <div class="ok" id="inApp">✔ 지금 <b>앱 창</b>으로 보고 있어요. 1단계는 끝났어요. 2단계부터 하면 돼요.</div>
+
+  <div class="card">
+    <h2><span class="n">0</span>먼저 확인하기</h2>
+    <ul>
+      <li><b>일반 창</b>에서 해야 해요. 크롬 <b>시크릿 모드</b>, 엣지 <b>InPrivate 모드</b>에서는 설치 메뉴가 나오지 않아요.
+        <ul><li>일반 창 열기: 브라우저를 그냥 실행하거나 <span class="kbd">Ctrl</span> + <span class="kbd">N</span> (프라이빗 창은 <span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">N</span>)</li></ul></li>
+      <li>일반 창의 주소창에 아래 사이트 주소를 넣고 들어가요.
+        <div class="url"><input id="siteUrl" readonly><button type="button" class="btn" id="copySite">주소 복사</button></div></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">1</span>앱으로 설치하기</h2>
+    <div class="tabs" role="tablist"><button type="button" data-tab="chrome">크롬</button><button type="button" data-tab="edge">엣지</button></div>
+    <div class="pane" data-pane="chrome">
+      <ol>
+        <li>일반 창에서 이 사이트를 열어요.</li>
+        <li>주소창 오른쪽 끝의 <b>설치 아이콘</b>(모니터에 아래 화살표 모양)을 눌러요.
+          <ul><li>아이콘이 없으면: 오른쪽 위 <b>⋮</b> → <b>전송, 저장, 공유</b> → <b>페이지를 앱으로 설치…</b></li>
+              <li>그 메뉴도 없으면: <b>⋮</b> → <b>전송, 저장, 공유</b> → <b>바로가기 만들기…</b> → <b>"창으로 열기"에 체크</b> → <b>만들기</b></li></ul></li>
+        <li><b>설치</b>를 누르면 별도 창으로 사이트가 열려요. 시작 메뉴에 앱 아이콘이 생겨요.</li>
+      </ol>
+    </div>
+    <div class="pane" data-pane="edge">
+      <ol>
+        <li>일반 창에서 이 사이트를 열어요.</li>
+        <li>주소창 오른쪽의 <b>앱 설치 아이콘</b>(네모 칸에 + 모양)을 눌러요.
+          <ul><li>아이콘이 없으면: 오른쪽 위 <b>⋯</b> → <b>앱</b> → <b>이 사이트를 앱으로 설치</b></li></ul></li>
+        <li><b>설치</b>를 눌러요. 끝나면 "작업 표시줄에 고정", "시작에 고정", "바탕 화면 바로 가기 만들기", "장치 로그인 시 자동 시작"을 고르는 창이 뜰 수 있어요.
+          <ul><li>여기서 <b>장치 로그인 시 자동 시작</b>을 켜면 아래 2단계를 하지 않아도 돼요.</li></ul></li>
+      </ol>
+    </div>
+    <div class="tip"><b>설치 아이콘 대신 "앱에서 열기"가 보이나요?</b> 이미 설치된 상태예요. (바탕화면 아이콘을 지우거나 캐시를 지워도 앱은 지워지지 않아요)<br>
+      • 바탕화면 아이콘만 다시 만들기: 크롬 주소창에 <code>chrome://apps</code> → 앱 아이콘 <b>오른쪽 단추</b> → <b>바로가기 만들기</b> → <b>바탕화면</b> 체크 → 만들기<br>
+      • 또는 시작 메뉴에서 앱을 찾아 오른쪽 단추 → 자세히 → <b>파일 위치 열기</b> → 바로 가기를 복사해 바탕화면에 붙여 넣기<br>
+      • 처음부터 다시 설치하려면: 앱 창 오른쪽 위 <b>⋮</b> → <b>제거</b>(또는 <code>chrome://apps</code>에서 오른쪽 단추 → <b>Chrome에서 삭제</b>) 후 사이트를 새로고침하면 설치 아이콘이 다시 나와요.</div>
+    <p class="note">브라우저 버전에 따라 메뉴 이름이 조금 다를 수 있어요. 일반 창에서도 메뉴가 전혀 없고 설정 화면에 <b>"조직에서 관리하는 브라우저"</b>라는 표시가 있으면, 학교에서 정책으로 막아 둔 경우라 정보 담당자에게 문의해야 해요.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>컴퓨터를 켤 때 자동으로 띄우기</h2>
+    <p class="sub">설치한 앱의 <b>바로 가기</b>를 윈도우의 <b>시작프로그램 폴더</b>에 복사해 두면, 컴퓨터를 켜고 로그인할 때 앱 창이 저절로 열려요.</p>
+
+    <h3>① 앱 바로 가기 찾기</h3>
+    <ol>
+      <li>키보드 <span class="kbd">Windows 키</span>를 눌러 시작 메뉴를 열고, <b>모든 앱</b>(윈도우 10은 앱 목록)에서 방금 설치한 앱(<b>학년 통합 관리 시스템</b> — 설치할 때 이름을 바꿨다면 그 이름)을 찾아요. 검색창에 앱 이름 일부를 입력해도 돼요.</li>
+      <li>앱 이름을 <b>마우스 오른쪽 단추</b>로 누르고 → <b>자세히</b> → <b>파일 위치 열기</b>를 눌러요.</li>
+      <li>바로 가기 파일들이 있는 폴더가 열리고 그 앱의 바로 가기가 선택되어 있어요. 그대로 <span class="kbd">Ctrl</span> + <span class="kbd">C</span>로 복사해요.</li>
+    </ol>
+    <div class="tip">"파일 위치 열기"가 안 보이면: <span class="kbd">Windows 키</span> + <span class="kbd">R</span> → <code>shell:appsfolder</code> 입력 → 확인 → 열린 창에서 앱을 찾아 <b>오른쪽 단추 → 바로 가기 만들기</b> → "바탕 화면에 만들까요?"에서 <b>예</b>. 그러면 바탕화면에 생긴 바로 가기를 복사하면 돼요.</div>
+
+    <h3>② 시작프로그램 폴더에 붙여 넣기</h3>
+    <ol>
+      <li><span class="kbd">Windows 키</span> + <span class="kbd">R</span>을 눌러 실행 창을 열어요.</li>
+      <li><code>shell:startup</code> 을 입력하고 <b>확인</b>을 눌러요. (<b>시작프로그램</b>이라는 폴더가 열려요)
+        <div class="url" style="max-width:320px"><input value="shell:startup" readonly id="startupTxt"><button type="button" class="btn" id="copyStartup">복사</button></div></li>
+      <li>그 폴더의 빈 곳을 클릭하고 <span class="kbd">Ctrl</span> + <span class="kbd">V</span>로 붙여 넣어요. 앱 바로 가기가 하나 생기면 끝이에요.</li>
+      <li>확인: 컴퓨터를 다시 시작해 보거나, 붙여 넣은 바로 가기를 두 번 눌러 앱 창이 열리는지 봐요.</li>
+    </ol>
+    <div class="tip"><b>다른 방법(브라우저 설정)</b><br>
+      • 엣지: 주소창에 <code>edge://apps</code> → 앱의 <b>⋯</b> → <b>앱 세부 정보</b>(또는 앱 정보) → <b>장치 로그인 시 자동 시작</b> 켜기<br>
+      • 크롬: 주소창에 <code>chrome://apps</code> → 앱 아이콘을 <b>오른쪽 단추</b> → <b>앱 설정</b> → <b>로그인 시 시작</b> 켜기 (버전에 따라 없을 수 있어요. 없으면 위의 시작프로그램 폴더 방법을 쓰세요)</div>
+    <p class="note">• 자동 실행을 그만두려면 <code>shell:startup</code> 폴더에서 그 바로 가기를 지우면 돼요. (앱은 그대로 남아요)<br>
+      • 시작프로그램 폴더에 넣은 바로 가기는 <b>지금 로그인한 윈도우 계정</b>에만 적용돼요.</p>
+  </div>
+
+  <div class="card" id="multi">
+    <h2><span class="n">3</span>페이지마다 따로 띄우기 (위젯 여러 개)</h2>
+    <p class="sub">앱 하나로는 켤 때 창이 하나만 열려요. 대신 <b>페이지마다 바로 가기</b>를 하나씩 만들면, 각각 탭·주소창 없는 작은 창으로 열리고 시작프로그램 폴더에 넣으면 컴퓨터를 켤 때 <b>모두 함께</b> 떠요. (1단계 앱 설치 없이도 돼요)</p>
+
+    <h3>① 바로 가기에 넣을 글 만들기</h3>
+    <div class="gen">
+      <label>페이지 <select id="gPage"></select></label>
+      <label>브라우저 <select id="gBr"><option value="chrome">크롬</option><option value="edge">엣지</option></select></label>
+      <label>창 크기 <input id="gW" type="number" value="480" min="200" step="10"> × <input id="gH" type="number" value="640" min="200" step="10"></label>
+      <label>위치(왼쪽 위 기준) <input id="gX" type="number" placeholder="자동" step="10"> , <input id="gY" type="number" placeholder="자동" step="10"></label>
+    </div>
+    <div class="presets">빠른 크기:
+      <button type="button" class="btn sm" data-ps="400,520">작게</button><button type="button" class="btn sm" data-ps="480,640">보통</button><button type="button" class="btn sm" data-ps="640,820">크게</button><button type="button" class="btn sm" data-ps="half">화면 오른쪽 절반</button><button type="button" class="btn sm" data-ps="quarter">오른쪽 위 ¼</button>
+    </div>
+    <div class="scrWrap">
+      <div class="scr" id="scr"><div class="task"></div><div class="win" id="win"><div class="wbar"><span id="winLbl">학년 개요</span></div><div class="wsz" id="winSz"></div><div class="wres" id="wres" title="끌어서 크기 바꾸기"></div></div></div>
+      <div class="scrSide">
+        <p class="sub" style="margin:0 0 6px"><b>내 화면 미리 보기</b> <span id="scrInfo"></span><br>파란 창을 <b>끌어서 옮기고</b>, 오른쪽 아래 모서리를 <b>끌어서 크기</b>를 바꿀 수 있어요.</p>
+        <button type="button" class="btn" id="pvOpen">🔍 실제 크기로 열어 보기</button>
+        <button type="button" class="btn" id="pvGet" disabled>⤵ 열어 본 창의 크기·위치 가져오기</button>
+        <p class="note" style="margin-top:6px">"실제 크기로 열어 보기"를 누르면 그 크기·자리에 진짜 창이 떠요. 그 창을 마우스로 옮기고 크기를 맞춘 다음 <b>가져오기</b>를 누르면 숫자가 저절로 들어가요.</p>
+      </div>
+    </div>
+    <div class="url"><input id="gOut" readonly><button type="button" class="btn" id="gCopy">복사</button></div>
+    <p class="note" style="margin-top:2px">위치를 비우면 브라우저가 정해요. 페이지마다 위치를 다르게 주면 겹치지 않게 나란히 놓을 수 있어요. 화면이 둘 이상이면 미리 보기는 이 창이 떠 있는 화면 기준이에요.</p>
+
+    <h3>② 바탕화면에 바로 가기 만들기</h3>
+    <ol>
+      <li>위에서 페이지를 고르고 <b>복사</b>를 눌러요.</li>
+      <li>바탕화면 빈 곳을 <b>마우스 오른쪽 단추</b> → <b>새로 만들기</b> → <b>바로 가기</b>.</li>
+      <li>"항목 위치 입력" 칸에 <span class="kbd">Ctrl</span> + <span class="kbd">V</span>로 붙여 넣고 → <b>다음</b>.</li>
+      <li>이름(예: <b id="gName">학년 개요</b>)을 넣고 → <b>마침</b>. 바탕화면에 생긴 아이콘을 두 번 눌러 작은 창으로 열리는지 확인해요.</li>
+      <li>띄우고 싶은 페이지마다 1~4를 되풀이해요.</li>
+    </ol>
+    <h3>②-1 아이콘을 사이트 아이콘으로 바꾸기</h3>
+    <p class="sub">이 바로 가기는 크롬(엣지) 프로그램을 여는 것이라 처음엔 <b>크롬 아이콘</b>으로 보여요. 아이콘 파일을 받아 바꿔 주면 돼요.</p>
+    <ol>
+      <li><button type="button" class="btn" id="icoDl">⬇ 사이트 아이콘 파일 받기 (gradeplanner-icon.ico)</button></li>
+      <li>받은 <code>gradeplanner-icon.ico</code>를 지우지 않을 곳(예: <b>문서</b> 폴더)으로 옮겨요. 파일을 지우면 아이콘이 다시 바뀌어요.</li>
+      <li>바탕화면의 바로 가기를 <b>오른쪽 단추</b> → <b>속성</b> → <b>바로 가기</b> 탭의 <b>아이콘 변경…</b>을 눌러요.</li>
+      <li><b>찾아보기…</b> → 옮겨 둔 <code>gradeplanner-icon.ico</code> 선택 → <b>열기</b> → <b>확인</b> → <b>확인</b>.</li>
+    </ol>
+    <p class="note">아이콘이 바로 안 바뀌어 보이면 바탕화면에서 <span class="kbd">F5</span>를 눌러요. 관리자가 사이트 아이콘을 바꿔 두었다면 바뀐 아이콘으로 받아져요.</p>
+    <div class="tip">"지정한 파일을 찾을 수 없습니다"라고 나오면 브라우저가 다른 폴더에 설치된 경우예요. 바탕화면이나 시작 메뉴의 크롬(엣지) 아이콘을 오른쪽 단추 → <b>속성</b>(시작 메뉴는 자세히 → 파일 위치 열기 → 속성) → <b>대상</b> 칸의 <code>"…\chrome.exe"</code> 부분을 복사해서, 붙여 넣은 글의 앞부분(따옴표로 묶인 경로)과 바꿔 주세요.</div>
+
+    <h3>③ 컴퓨터를 켤 때 모두 띄우기</h3>
+    <ol>
+      <li>만든 바로 가기들을 모두 선택해 <span class="kbd">Ctrl</span> + <span class="kbd">C</span>.</li>
+      <li><span class="kbd">Windows 키</span> + <span class="kbd">R</span> → <code>shell:startup</code> → 확인 → 열린 폴더에 <span class="kbd">Ctrl</span> + <span class="kbd">V</span>.</li>
+    </ol>
+    <div class="warn">• 2단계에서 앱을 자동 실행으로 이미 넣었다면, 같은 페이지가 두 번 뜨지 않게 하나만 남겨 두세요.<br>
+      • 이 창들은 브라우저의 <b>일반 모드</b>로 열려요(시크릿 아님). 브라우저가 이미 켜져 있으면 크기·위치 값이 무시되고 지난번 자리로 열릴 수 있어요. 그때는 창을 직접 옮겨 두면 돼요.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>위젯처럼 쓰는 팁</h2>
+    <ul>
+      <li><b>크기·위치</b>: 앱 창 가장자리를 끌어 크기를 바꾸고, 제목줄을 끌어 옮겨요. 다음에 열 때 마지막 크기·위치로 열려요.</li>
+      <li><b>페이지 바로 열기</b>: 작업 표시줄·시작 메뉴의 앱 아이콘을 <b>오른쪽 단추</b>로 누르면 학년 개요·반별 일정·월간 시간표 같은 페이지가 목록으로 나와요. 고르면 그 페이지가 새 앱 창으로 열려요. (이미 설치했다면 목록이 생기기까지 하루쯤 걸리거나, 앱을 지우고 다시 설치하면 바로 생겨요)</li>
+      <li><b>글씨 크기</b>: 사이트 위쪽의 <b>가가</b> 단추, 또는 <span class="kbd">Ctrl</span> + 마우스 휠 / <span class="kbd">Ctrl</span> + <span class="kbd">-</span>·<span class="kbd">+</span>로 작게·크게 볼 수 있어요.</li>
+      <li><b>최신 내용 보기</b>: 오래 켜 두었다면 <span class="kbd">F5</span>로 새로고침해요.</li>
+      <li><b>작업 표시줄 고정</b>: 앱이 열려 있을 때 작업 표시줄 아이콘을 오른쪽 단추 → <b>작업 표시줄에 고정</b>.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">5</span>앱 지우기</h2>
+    <ul>
+      <li>앱 창 오른쪽 위 <b>⋮</b>(크롬) 또는 <b>⋯</b>(엣지) → <b>제거</b>(앱 제거)</li>
+      <li>또는 시작 메뉴에서 앱을 오른쪽 단추 → <b>제거</b></li>
+      <li>시작프로그램 폴더에 넣은 바로 가기도 함께 지워 주세요.</li>
+    </ul>
+    <div class="warn">여러 사람이 함께 쓰는 컴퓨터라면 앱 아이콘으로 누구나 사이트를 열 수 있어요. 명렬표처럼 비밀번호로 여는 페이지는 메뉴를 옮기거나 창을 닫으면 로그인이 풀려서 남지 않아요.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var site = new URL('../', location.href).href;
+  $('siteUrl').value = site;
+  function copy(inp, btn) {
+    var done = function () { var t = btn.textContent; btn.textContent = '복사했어요'; setTimeout(function () { btn.textContent = t; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function () { inp.select(); document.execCommand('copy'); done(); });
+    else { inp.select(); document.execCommand('copy'); done(); }
+  }
+  $('copySite').onclick = function () { copy($('siteUrl'), this); };
+  $('copyStartup').onclick = function () { copy($('startupTxt'), this); };
+  // 크롬/엣지 안내: 지금 브라우저에 맞는 쪽을 먼저 보여 줌
+  function tab(name) {
+    [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.classList.toggle('on', b.dataset.tab === name); });
+    [].forEach.call(document.querySelectorAll('[data-pane]'), function (p) { p.classList.toggle('on', p.dataset.pane === name); });
+  }
+  [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.onclick = function () { tab(b.dataset.tab); }; });
+  tab(/Edg\//.test(navigator.userAgent) ? 'edge' : 'chrome');
+  // 페이지별 바로 가기 글 만들기
+  var PAGES = [['학년 개요','overview'],['홈','home'],['반별 일정','lookup-class'],['월간 시간표 조회','timetable-monthly'],['특별실 시간표','timetable-room'],['강좌별 시간표 조회','lookup-course'],['기초 시간표','timetable-basic'],['전담 시간표','timetable-special'],['학년 전체 명렬표','namelist'],['예산','budget'],['바로가기','links'],['교실배치도','classroom'],['내선번호','extension']];
+  var EXE = { chrome: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', edge: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe' };
+  PAGES.forEach(function (p) { var o = document.createElement('option'); o.value = p[1]; o.textContent = p[0]; $('gPage').appendChild(o); });
+  if (/Edg\//.test(navigator.userAgent)) $('gBr').value = 'edge';
+  function num(id) { var v = parseInt($(id).value, 10); return isNaN(v) ? null : v; }
+  function gen() {
+    var url = site + 'index.html#/' + $('gPage').value, w = num('gW'), h = num('gH'), x = num('gX'), y = num('gY');
+    var t = '"' + EXE[$('gBr').value] + '" --app="' + url + '"';
+    if (w && h) t += ' --window-size=' + w + ',' + h;
+    if (x !== null && y !== null) t += ' --window-position=' + x + ',' + y;
+    $('gOut').value = t;
+    $('gName').textContent = $('gPage').options[$('gPage').selectedIndex].textContent;
+    if (window.__gpLayout) window.__gpLayout();
+  }
+  ['gPage','gBr','gW','gH','gX','gY'].forEach(function (id) { $(id).addEventListener('input', gen); $(id).addEventListener('change', gen); });
+  // ── 화면 미리 보기 ──
+  var SW = screen.availWidth || screen.width, SH = screen.availHeight || screen.height, FULLH = screen.height || SH;
+  var SL = screen.availLeft || 0, ST = screen.availTop || 0;
+  $('scrInfo').textContent = '(' + (screen.width) + ' × ' + (screen.height) + ')';
+  var scr = $('scr'), win = $('win');
+  function scale() { return scr.clientWidth / (screen.width || SW); }
+  function layout() {
+    var k = scale(); scr.style.height = Math.round(FULLH * k) + 12 + 'px';
+    scr.style.height = Math.round(FULLH * k) + 'px';
+    var w = num('gW') || 480, h = num('gH') || 640, x = num('gX'), y = num('gY');
+    var auto = x === null || y === null;
+    if (auto) { x = Math.round(((screen.width || SW) - w) / 2); y = Math.round((SH - h) / 2); }
+    win.style.left = Math.round((x - SL) * k) + 'px'; win.style.top = Math.round((y - ST) * k) + 'px';
+    win.style.width = Math.max(14, Math.round(w * k)) + 'px'; win.style.height = Math.max(14, Math.round(h * k)) + 'px';
+    win.style.opacity = auto ? .75 : 1;
+    $('winSz').innerHTML = w + '×' + h + (auto ? '<br><span style="font-weight:600;font-size:9px">위치 자동</span>' : '');
+    $('winLbl').textContent = $('gPage').options[$('gPage').selectedIndex].textContent;
+  }
+  function setVals(o) { ['W','H','X','Y'].forEach(function (k) { if (o[k] !== undefined) $('g' + k).value = o[k] === null ? '' : Math.round(o[k]); }); gen(); }
+  var snap = function (v) { return Math.round(v / 10) * 10; };
+  function drag(e, mode) {
+    e.preventDefault(); e.stopPropagation();
+    var k = scale(), sx = e.clientX, sy = e.clientY, w0 = num('gW') || 480, h0 = num('gH') || 640;
+    var r = win.getBoundingClientRect(), sr = scr.getBoundingClientRect();
+    var x0 = (r.left - sr.left - scr.clientLeft) / k + SL, y0 = (r.top - sr.top - scr.clientTop) / k + ST;
+    function mv(ev) {
+      var dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k;
+      if (mode === 'move') setVals({ X: Math.max(SL, Math.min(SL + SW - w0, snap(x0 + dx))), Y: Math.max(ST, Math.min(ST + SH - h0, snap(y0 + dy))) });
+      else setVals({ W: Math.max(200, Math.min(SW, snap(w0 + dx))), H: Math.max(200, Math.min(SH, snap(h0 + dy))), X: Math.round(x0), Y: Math.round(y0) });
+    }
+    function up() { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); }
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+  }
+  win.addEventListener('pointerdown', function (e) { drag(e, 'move'); });
+  $('wres').addEventListener('pointerdown', function (e) { drag(e, 'size'); });
+  window.addEventListener('resize', layout); window.__gpLayout = layout;
+  [].forEach.call(document.querySelectorAll('[data-ps]'), function (b) {
+    b.onclick = function () {
+      var v = b.dataset.ps;
+      if (v === 'half') setVals({ W: Math.floor(SW / 2), H: SH, X: SL + Math.ceil(SW / 2), Y: ST });
+      else if (v === 'quarter') setVals({ W: Math.floor(SW / 2), H: Math.floor(SH / 2), X: SL + Math.ceil(SW / 2), Y: ST });
+      else { var p = v.split(','); setVals({ W: +p[0], H: +p[1] }); }
+    };
+  });
+  // 실제 크기로 열어 보기 / 가져오기
+  var pv = null;
+  $('pvOpen').onclick = function () {
+    var w = num('gW') || 480, h = num('gH') || 640, x = num('gX'), y = num('gY');
+    var f = 'popup=yes,width=' + w + ',height=' + h + (x !== null && y !== null ? ',left=' + x + ',top=' + y : '');
+    try { if (pv && !pv.closed) pv.close(); } catch (e) {}
+    pv = window.open(site + 'index.html#/' + $('gPage').value, 'gpPreview', f);
+    if (!pv) { alert('창이 열리지 않았어요. 주소창 오른쪽의 "팝업 차단" 표시를 눌러 이 사이트의 팝업을 허용해 주세요.'); return; }
+    // width/height는 안쪽 크기라서, 열린 뒤 바깥 크기를 맞춰 줌(바로 가기 숫자는 바깥 크기 기준)
+    setTimeout(function () { try { pv.resizeTo(w, h); if (x !== null && y !== null) pv.moveTo(x, y); } catch (e) {} }, 300);
+    $('pvGet').disabled = false;
+  };
+  $('pvGet').onclick = function () {
+    if (!pv || pv.closed) { alert('열어 본 창이 닫혔어요. "실제 크기로 열어 보기"를 다시 눌러 주세요.'); this.disabled = true; return; }
+    setVals({ W: pv.outerWidth, H: pv.outerHeight, X: pv.screenX, Y: pv.screenY });
+    try { pv.close(); } catch (e) {}
+    this.disabled = true;
+  };
+  // ── 사이트 아이콘(.ico) 만들기: 지금 사이트 아이콘(관리자가 바꾼 것 포함)을 16~256 크기 PNG로 담음 ──
+  $('icoDl').onclick = function () {
+    var src = '../assets/icons/gp-512.png';
+    try { var l = (window.top || window).document.querySelector('link[rel~="icon"][sizes="192x192"]'); if (l && l.href && !/gp-192\.png/.test(l.href)) src = l.href; } catch (e) {}
+    var img = new Image();
+    img.onload = function () {
+      var sizes = [256, 48, 32, 24, 16];
+      Promise.all(sizes.map(function (n) {
+        return new Promise(function (res) {
+          var c = document.createElement('canvas'); c.width = c.height = n;
+          var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, n, n);
+          c.toBlob(function (b) { b.arrayBuffer().then(function (a) { res(new Uint8Array(a)); }); }, 'image/png');
+        });
+      })).then(function (pngs) {
+        var head = 6 + 16 * pngs.length, total = head + pngs.reduce(function (t, p) { return t + p.length; }, 0);
+        var buf = new Uint8Array(total), dv = new DataView(buf.buffer), off = head;
+        dv.setUint16(0, 0, true); dv.setUint16(2, 1, true); dv.setUint16(4, pngs.length, true);
+        pngs.forEach(function (p, i) {
+          var e = 6 + 16 * i, n = sizes[i];
+          buf[e] = n >= 256 ? 0 : n; buf[e + 1] = n >= 256 ? 0 : n;
+          dv.setUint16(e + 4, 1, true); dv.setUint16(e + 6, 32, true);
+          dv.setUint32(e + 8, p.length, true); dv.setUint32(e + 12, off, true);
+          buf.set(p, off); off += p.length;
+        });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'image/x-icon' }));
+        a.download = 'gradeplanner-icon.ico'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      });
+    };
+    img.onerror = function () { alert('아이콘을 불러오지 못했어요.'); };
+    img.src = src;
+  };
+  gen();
+  $('gCopy').onclick = function () { copy($('gOut'), this); };
+  // 이미 앱 창으로 보고 있으면 알려 줌
+  try { var w = window.top || window; if (w.matchMedia('(display-mode: standalone)').matches || w.matchMedia('(display-mode: minimal-ui)').matches) $('inApp').style.display = 'block'; } catch (e) {}
+})();
+</script>
+</body>
+</html>
