@@ -129,7 +129,20 @@
     return db.collection('app_meta').doc('version').get().then((s) => { const d = s.exists ? s.data() : {}; shareVer(d); return d; }).catch((e) => { console.warn('version read failed', e); return null; });
   })());
   // 다른 사람이 바꿨는지 다시 확인하고 싶을 때(1건 읽기). 바뀐 컬렉션만 새로 받습니다.
-  function fresh() { versions = null; try { delete VER_SHARE[PREFIX]; } catch (e) { /* 무시 */ } Object.keys(cache).forEach((k) => delete cache[k]); Object.keys(loadedVer).forEach((k) => delete loadedVer[k]); }
+  //  (속도) 예전에는 사본을 모두 버리고 기기 사본을 다시 풀어 읽었는데, 이제는 변경 번호(1건)만 다시 묻고
+  //  번호가 달라진 컬렉션의 사본만 버립니다. 바뀌지 않은 컬렉션은 메모리 사본을 그대로 씀.
+  let checking = null;
+  function fresh() {
+    versions = null; try { delete VER_SHARE[PREFIX]; } catch (e) { /* 무시 */ }
+    Object.keys(cache).forEach((k) => { if (PRIVATE.has(k)) { delete cache[k]; delete loadedVer[k]; } });   // 보호 자료는 늘 새로
+    const p = checking = getVersions().then((v) => {
+      Object.keys(cache).forEach((k) => {
+        const lv = loadedVer[k];
+        if (!v || lv === undefined || lv === null || Number(v[k] || 0) !== lv) { delete cache[k]; delete loadedVer[k]; }
+      });
+    }).catch(() => { Object.keys(cache).forEach((k) => delete cache[k]); Object.keys(loadedVer).forEach((k) => delete loadedVer[k]); })
+      .then(() => { if (checking === p) checking = null; });
+  }
   const invalidate = () => { /* 저장할 때 사본을 함께 고치므로 따로 비울 필요가 없습니다. 최신 확인은 fresh() */ };
 
   // 학년도별로 나뉘는 컬렉션: 문서에 _year(학년도) 표시가 있으면 그 학년도에서만 보이고, 표시가 없으면 '지금 학년도' 것으로 봅니다.
@@ -142,6 +155,7 @@
   }
   const yearSpan = (y) => ({ start: new Date(y, 1, 1), end: new Date(y + 1, 2, 0, 23, 59, 59) });   // 학년도: 2월 1일 ~ 다음 해 2월 말일
   function rawCol(name, force) {
+    if (!force && checking) return checking.then(() => rawCol(name, force));   // 변경 번호 확인이 끝난 뒤 읽음
     if (!force && cache[name]) return cache[name];
     if (PRIVATE.has(name)) return (cache[name] = gate.then(() => fetchCol(name)).catch((e) => { delete cache[name]; throw e; }));   // 보호 자료: 로그인 뒤에만, 기기에 사본을 남기지 않음
     cache[name] = (async () => {
@@ -1326,15 +1340,16 @@
   //  - 교시마다 학급 구성이 다르면 같은 학급 구성끼리만 묶습니다.
   async function groupedEvents() {
     const byPeriod = new Map();
-    for (const [source, def] of Object.entries(EV_SOURCES)) {
-      (await getCol(def.col)).forEach((r) => {
+    const lists = await Promise.all(Object.values(EV_SOURCES).map((def) => getCol(def.col)));   // 네 종류를 차례로가 아니라 동시에 받음
+    Object.entries(EV_SOURCES).forEach(([source, def], si) => {
+      lists[si].forEach((r) => {
         const d = toDate(r[def.d]), cls = str(r[def.c]).trim(); if (!d || !cls) return;
         const per = str(r[def.t]).trim(), name = str(r[def.n]).trim(); const k = source + '|' + ymd(d) + '|' + per + '|' + name;
         let g = byPeriod.get(k); if (!g) { g = { source, date: ymd(d), per, course: name, list: [], low: true }; byPeriod.set(k, g); }
         if (g.list.indexOf(cls) < 0) g.list.push(cls);
         if (!(source === 'add' && r.add_src === 'class')) g.low = false;   // low: 반별 일정 페이지에서 입력한 일정(시간표 배정에서 무시할 수 있음)
       });
-    }
+    });
     const merged = new Map();
     byPeriod.forEach((g) => {
       const cls = g.list.sort(natural); const k = g.source + '|' + g.date + '|' + g.course + '|' + cls.join(',');
@@ -1351,8 +1366,8 @@
       if (isRefresh) fresh();
       const g = await generalCfg();
       if (page === 'p08') {
-        const [hol, rawEvents] = await Promise.all([getHolidayMap(), groupedEvents()]);
-        return { success: true, holidays: [...hol.entries()].map(([k, v]) => ({ date: k, name: v })), rawEvents, year: g.year, classCount: g.classNames.length, periods: await basicPeriods() };
+        const [hol, rawEvents, periods] = await Promise.all([getHolidayMap(), groupedEvents(), basicPeriods()]);
+        return { success: true, holidays: [...hol.entries()].map(([k, v]) => ({ date: k, name: v })), rawEvents, year: g.year, classCount: g.classNames.length, periods };
       }
       // p09
       const [hol, add, allGroups] = await Promise.all([getHolidayMap(), getCol('data_add_timetable'), getCfg('course_groups', [])]);

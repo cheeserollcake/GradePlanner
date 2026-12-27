@@ -4,12 +4,12 @@
   <script>
 window.__escA = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 window.__GP_PAGE__ = 'p08';</script>
-  <script src="../assets/js/fb-boot.js?v=20261223k"></script>
+  <script src="../assets/js/fb-boot.js?v=20261224l"></script>
   
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261223k">
-  <script src="../assets/js/gp-icons.js?v=20261223k"></script>
-  <script src="../assets/js/firebase-config.js?v=20261223k"></script>
-  <script src="../assets/js/gas-shim.js?v=20261223k"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261224l">
+  <script src="../assets/js/gp-icons.js?v=20261224l"></script>
+  <script src="../assets/js/firebase-config.js?v=20261224l"></script>
+  <script src="../assets/js/gas-shim.js?v=20261224l"></script>
 
     <meta charset="UTF-8">
     <title>반별 일정</title>
@@ -50,7 +50,7 @@ window.__GP_PAGE__ = 'p08';</script>
             display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; 
         }
     </style>
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261223k">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261224l">
 </head>
 <body class="text-gray-800 pb-10">
 
@@ -190,16 +190,23 @@ window.__GP_PAGE__ = 'p08';</script>
         let globalHolidays = [];
         let currentSelectedOldData = null; 
 
-        window.onload = async () => {
-            try { currentMonth = await GP.baseMonth(); } catch (e) { /* 이번 달 */ }   // 오늘이 지금 학년도 밖이면 학년도 첫 달(3월)
-            // 현재 월이 표시할 목록(3,4...12,1)에 없다면 3월로 초기화 (예: 2월인 경우)
-            if (![3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2].includes(currentMonth)) {
-                currentMonth = 3;
-            }
-            renderUIComponents();
-            renderModalCheckboxes();
+        // 시작: 글꼴·그림 등이 다 받아질 때(window.onload)까지 기다리지 않고, 화면 뼈대가 준비되면 곧바로 자료를 요청합니다.
+        //  보여 줄 달 정하기와 자료 받기를 동시에 진행하고, 표는 달이 정해진 뒤에 그립니다.
+        let uiReady = null;
+        function bootPage() {
+            if (uiReady) return;
+            uiReady = (async () => {
+                try { currentMonth = await GP.baseMonth(); } catch (e) { /* 이번 달 */ }   // 오늘이 지금 학년도 밖이면 학년도 첫 달(3월)
+                // 현재 월이 표시할 목록(3,4...12,1)에 없다면 3월로 초기화 (예: 2월인 경우)
+                if (![3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2].includes(currentMonth)) {
+                    currentMonth = 3;
+                }
+                renderUIComponents();
+                renderModalCheckboxes();
+            })();
             loadAllDataInit(); // 최초 로딩 (로컬 캐시 + 서버)
-        };
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootPage); else setTimeout(bootPage, 0);
 
         function formatDateJS(dateObj) {
             const y = dateObj.getFullYear();
@@ -290,10 +297,8 @@ window.__GP_PAGE__ = 'p08';</script>
                         if (parsed.rawEvents && parsed.holidays) {
                             globalRawEvents = parsed.rawEvents;
                             globalHolidays = parsed.holidays;
-                            // 로컬 데이터로 즉시 렌더링
-                            generateAndRenderTable();
-                            // 로딩바 즉시 숨김
-                            showLoading(false);
+                            // 로컬 데이터로 즉시 렌더링 (보여 줄 달이 정해진 뒤)
+                            (uiReady || Promise.resolve()).then(() => { generateAndRenderTable(); showLoading(false); });
                         }
                     } catch (e) {
                         console.error("Local cache parse error", e);
@@ -308,17 +313,15 @@ window.__GP_PAGE__ = 'p08';</script>
 
             // 2. 서버에서 최신 데이터 가져오기 (백그라운드 업데이트)
             google.script.run
-                .withSuccessHandler(response => {
+                .withSuccessHandler(async response => {
+                    await (uiReady || Promise.resolve());   // 보여 줄 달이 정해진 뒤에 그림
                     if(response.success) {
                         globalRawEvents = response.rawEvents;
                         globalHolidays = response.holidays;
                         applyServerMeta(response);
                         
                         // 로컬 스토리지 업데이트
-                        localStorage.setItem('school_schedule_local_cache', JSON.stringify({
-                            rawEvents: globalRawEvents,
-                            holidays: globalHolidays
-                        }));
+                        try { localStorage.setItem('school_schedule_local_cache', JSON.stringify({ rawEvents: globalRawEvents, holidays: globalHolidays })); } catch (e) { /* 저장 공간 부족: 사본 없이 진행 */ }
 
                         generateAndRenderTable(); // 최신 데이터로 화면 갱신
                         showLoading(false);
@@ -330,6 +333,7 @@ window.__GP_PAGE__ = 'p08';</script>
                         showLoading(false);
                     }
                 })
+                .withFailureHandler(err => { showLoading(false); if (!globalRawEvents.length) alert('데이터를 불러오지 못했습니다: ' + err); })
                 .getAllData(forceRefresh); 
         }
 
@@ -595,35 +599,168 @@ window.__GP_PAGE__ = 'p08';</script>
             if(!courseVal) return alert("강좌명을 입력해주세요.");
 
             const newData = { date: dateVal, classes: selectedClasses.join(', '), periods: selectedPeriods.join(', '), course: courseVal, source: currentSelectedOldData ? currentSelectedOldData.source : 'add', important: document.getElementById('modal-form-imp').checked };
-            if (currentSelectedOldData) callBackendModify('edit', currentSelectedOldData, newData);
-            else callBackendModify('add', null, newData);
+            // 추가·수정 모두: 같은 때 비슷한 일정(중복 확인) · 비슷한 이름(이름 바꾸기 추천)을 먼저 살펴봄
+            const old = currentSelectedOldData;
+            // 수정할 때 이름을 그대로 두었다면 이름 추천은 하지 않음
+            checkBeforeAdd(newData, !!(old && String(old.course).trim() === newData.course), old);
+        }
+
+        // ── 일정 추가 전 확인 ──
+        // 비슷한 정도: 글자 '두 개씩 붙은 묶음'(스파·파이·이크…)이 얼마나 겹치는지로 셈 (띄어쓰기·괄호 같은 기호·대소문자 무시)
+        //  → 글자 순서가 다르면(스파이크 ↔ 크파이스) 묶음이 거의 안 겹쳐서 비슷하지 않은 것으로 봄
+        // 비교 전 정리: 기호·띄어쓰기 빼기 + 끝에 붙는 흔한 말(사용·활용·수업·하기) 빼기 → '레고 사용' = '레고'
+        function nameNorm(t) {
+            const s = String(t || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+            const cut = s.replace(/(사용|활용|수업|하기)+$/, '');
+            return cut.length >= 1 ? cut : s;
+        }
+        function nameSim(a, b) {
+            a = nameNorm(a); b = nameNorm(b);
+            if (!a || !b) return 0;
+            if (a === b) return 100;
+            // 한쪽 이름이 다른 쪽 안에 그대로 들어 있으면(레고 ⊂ 레고스파이크) 비슷한 것으로 봄 (두 글자 이상일 때)
+            const sh = a.length <= b.length ? a : b, lo = sh === a ? b : a;
+            if (sh.length >= 2 && lo.includes(sh)) return Math.min(99, 50 + Math.floor(50 * sh.length / lo.length));
+            if (a.length < 2 || b.length < 2) return 0;
+            const grams = (t) => { const m = new Map(); for (let i = 0; i < t.length - 1; i++) { const g = t.substr(i, 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
+            const ga = grams(a), gb = grams(b); let common = 0;
+            ga.forEach((n, g) => { common += Math.min(n, gb.get(g) || 0); });
+            return Math.floor(200 * common / ((a.length - 1) + (b.length - 1)));   // % 는 버림
+        }
+        function periodNums(str) { return periodList.filter(p => isPeriodMatch(str, p)); }
+        function periodText(nums) {
+            if (!nums.length) return '';
+            const run = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+            return run && nums.length > 1 ? pName(nums[0]) + '~' + pName(nums[nums.length - 1]) : nums.map(pName).join(', ');
+        }
+        function sameEv(a, b) { return !!a && !!b && (a === b || (a.date === b.date && a.classes === b.classes && a.periods === b.periods && a.course === b.course)); }
+        function findDupes(nd, old) {
+            const mine = periodNums(nd.periods), seen = new Set(), out = [];
+            globalRawEvents.forEach(e => {
+                if (e.date !== nd.date || !e.course || sameEv(e, old)) return;   // 수정 중인 일정 자신은 빼고
+                const ps = periodNums(e.periods);
+                if (!ps.some(p => mine.includes(p))) return;          // 교시가 하나라도 겹쳐야 함
+                if (nameSim(e.course, nd.course) < 50) return;
+                const k = e.classes + '|' + e.periods + '|' + e.course; if (seen.has(k)) return; seen.add(k);
+                out.push({ classes: e.classes, periods: periodText(ps), course: e.course });
+            });
+            return out;
+        }
+        function findRenames(course) {
+            const raw = String(course).trim(), cnt = new Map();
+            globalRawEvents.forEach(e => { const c = String(e.course || '').trim(); if (c) cnt.set(c, (cnt.get(c) || 0) + 1); });
+            const mine = cnt.get(raw) || 0, list = [];
+            // 입력한 이름보다 더 많이 쓰이는 비슷한 이름만 추천(이미 많이 쓰는 이름을 고쳐 쓰라고 하지 않도록)
+            cnt.forEach((n, c) => { if (c === raw || n < mine || (mine && n === mine)) return; const sc = nameSim(raw, c); if (sc >= 50) list.push({ name: c, score: sc, n }); });
+            list.sort((x, y) => y.n - x.n || y.score - x.score);   // 가장 많이 쓰는 이름부터
+            return list.slice(0, 3);
+        }
+        function escT(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function checkBeforeAdd(nd, skipRename, old) {
+            const save = () => old ? callBackendModify('edit', old, nd) : callBackendModify('add', null, nd);
+            const dupes = findDupes(nd, old), ren = skipRename ? [] : findRenames(nd.course);
+            if (!dupes.length && !ren.length) { save(); return; }
+            const ov = document.createElement('div');
+            ov.className = 'fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center p-4'; ov.style.zIndex = 60;
+            const dupHtml = dupes.length ? '<div class="space-y-2"><p class="font-bold text-red-600">⚠️ 중복 일정이 아닌지 확인해 주세요</p>' +
+                '<p class="text-xs text-gray-500">같은 날·같은 교시에 비슷한 일정이 있어요.</p><ul class="space-y-1">' +
+                dupes.map(d => '<li class="px-3 py-2 bg-amber-50 border border-amber-200 rounded text-sm"><b>' + escT(d.classes) + '</b> ' + escT(d.periods) + ' · ' + escT(d.course) + '</li>').join('') + '</ul></div>' : '';
+            // 이름 변경 추천: 변경하기 (추천 이름) / 변경하지 않음 (입력한 이름) 중 고르고 [취소] [적용]
+            const opt = (v, label, on) => '<li><label class="flex items-center gap-2 px-3 py-2 rounded border text-sm cursor-pointer" data-opt>' +
+                '<input type="radio" name="gpRen" value="' + v + '"' + (on ? ' checked' : '') + '><span>' + label + '</span></label></li>';
+            const renHtml = ren.length ? '<div class="space-y-2" data-rensec><p class="font-bold text-gray-800">✏️ 비슷한 이름이 있습니다. 다음 이름으로 변경하시겠습니까?</p>' +
+                '<p class="text-xs text-gray-500">입력한 이름과 비슷한 이름이 이미 쓰이고 있어요.</p><ul class="space-y-1">' +
+                ren.map((r, i) => opt(i, '<b>변경하기</b> (' + escT(r.name) + ')', i === 0)).join('') +
+                opt(-1, '<b>변경하지 않음</b> (' + escT(nd.course) + ')', false) + '</ul>' +
+                '<div class="flex justify-end gap-2 pt-1"><button type="button" data-rbtn="cancel" class="px-4 py-2 rounded bg-gray-100 text-sm font-semibold">취소</button><button type="button" data-rbtn="apply" class="px-4 py-2 rounded bg-blue-600 text-white text-sm font-semibold">적용</button></div>' +
+                '<p class="text-xs text-emerald-700 text-right hidden" data-applied></p></div>' : '';
+            const dupBtns = dupes.length ? '<div class="flex justify-end gap-2" data-dupbtns><button type="button" data-act="cancel" class="px-4 py-2 rounded bg-gray-100 text-sm font-semibold">취소</button><button type="button" data-act="add" class="px-4 py-2 rounded bg-green-600 text-white text-sm font-semibold">' + (old ? '저장하기' : '추가하기') + '</button></div>' : '';
+            const lockNote = ren.length && dupes.length ? '<p class="text-xs text-gray-400 text-right" data-locknote>위에서 이름 변경을 먼저 [적용]해 주세요.</p>' : '';
+            const dupSec = dupHtml ? '<div class="space-y-2">' + dupHtml + lockNote + dupBtns + '</div>' : '';
+            ov.innerHTML = '<div class="bg-white rounded-xl p-5 w-full max-w-md shadow-xl space-y-4" role="dialog" aria-modal="true">' + renHtml + (dupHtml && renHtml ? '<hr>' : '') + dupSec + '</div>';
+            document.body.appendChild(ov);
+            const done = () => ov.remove();
+            const paint = () => ov.querySelectorAll('[data-opt]').forEach(l => { const on = l.querySelector('input').checked; l.className = 'flex items-center gap-2 px-3 py-2 rounded border text-sm cursor-pointer ' + (on ? 'bg-blue-50 border-blue-300' : 'bg-white border-gray-200'); });
+            ov.querySelectorAll('input[name="gpRen"]').forEach(r => r.onchange = paint); paint();
+            const lock = (sel, locked) => ov.querySelectorAll(sel).forEach(b => { b.disabled = locked; b.style.opacity = locked ? .4 : 1; b.style.cursor = locked ? 'not-allowed' : ''; });
+            if (ren.length && dupes.length) lock('[data-act]', true);   // 이름 변경을 먼저 [적용]해야 아래 단추를 누를 수 있음
+            ov.querySelectorAll('[data-rbtn]').forEach(b => b.onclick = () => {
+                if (b.disabled) return;
+                if (b.dataset.rbtn === 'cancel') { done(); return; }   // 일정 입력 창으로 돌아감
+                const r = ov.querySelector('input[name="gpRen"]:checked'), i = r ? +r.value : -1;
+                if (i >= 0) { nd.course = ren[i].name; document.getElementById('modal-form-course').value = ren[i].name; }
+                if (!dupes.length) {                                   // 이름 변경만 뜬 경우: 바로 진행
+                    done();
+                    if (i >= 0) checkBeforeAdd(nd, true, old);       // 바꾼 이름으로 같은 때 겹치는지 한 번 더 살펴봄
+                    else save();
+                    return;
+                }
+                // 둘 다 뜬 경우: 이름 쪽을 잠그고 아래 중복 확인 단추를 풀어 줌
+                lock('[data-rbtn], input[name="gpRen"]', true);
+                const ap = ov.querySelector('[data-applied]'); ap.classList.remove('hidden');
+                ap.textContent = '✔ ' + (i >= 0 ? '"' + ren[i].name + '"(으)로 바꿨어요.' : '"' + nd.course + '" 그대로 둬요.');
+                const ln = ov.querySelector('[data-locknote]'); if (ln) ln.remove();
+                lock('[data-act]', false);
+                const add = ov.querySelector('[data-act="add"]'); if (add) add.focus();
+            });
+            ov.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+                if (b.disabled) return;
+                if (b.dataset.act === 'cancel') { done(); return; }   // 일정 입력 창으로 돌아감 (이름을 바꿨다면 바뀐 이름이 입력 칸에 남음)
+                if (b.dataset.act === 'add') { done(); save(); }
+            });
+            const first = ov.querySelector('[data-rbtn="apply"], [data-act="add"]'); if (first) first.focus();
         }
 
         function executeDelete(eventObj) {
             if(confirm(`[${eventObj.course}] 일정을 정말 삭제하시겠습니까?`)) callBackendModify('delete', eventObj, null);
         }
 
-        // 서버에서 저장에 성공했을 때만 화면을 바꿉니다. (전담 시간표가 겹치면 오류 안내 후 저장하지 않음)
+        // (속도) 저장 단추를 누르면 창을 닫고 화면에 바로 반영한 뒤, 저장은 뒤에서 진행합니다.
+        //  서버가 거절하면(전담 시간표 겹침 등) 안내하고 원래대로 되돌립니다.
+        function optimistic(action, oldData, newData) {
+            const same = (a, b) => a && b && a.date === b.date && a.classes === b.classes && a.periods === b.periods && a.course === b.course;
+            let list = globalRawEvents.slice();
+            if (action !== 'add' && oldData) list = list.filter(e => !(e === oldData || same(e, oldData)));
+            if (action !== 'delete' && newData) list.push({ date: newData.date, classes: newData.classes, periods: newData.periods, course: newData.course, source: newData.source || 'add', low: !newData.important });
+            return list;
+        }
+        function saveNote(text, kind) {
+            let n = document.getElementById('gpSaveNote');
+            if (!n) { n = document.createElement('div'); n.id = 'gpSaveNote'; n.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:opacity .3s'; document.body.appendChild(n); }
+            clearTimeout(n._t); n.textContent = text; n.style.opacity = 1;
+            n.style.background = kind === 'ok' ? '#ecfdf5' : '#1e293b'; n.style.color = kind === 'ok' ? '#047857' : '#fff';
+            if (kind === 'ok') n._t = setTimeout(() => { n.style.opacity = 0; }, 1200);
+        }
+        let pendingSaves = 0;
         function callBackendModify(action, oldData, newData) {
-            showLoading(true);
+            const before = globalRawEvents;
+            globalRawEvents = optimistic(action, oldData, newData);
+            closeModal(); generateAndRenderTable();
+            pendingSaves++; saveNote('저장 중…');
             google.script.run
                 .withSuccessHandler(res => {
-                    showLoading(false);
-                    if (!res || !res.success) { alert((res && res.error) || '저장하지 못했습니다.'); return; }
-                    globalRawEvents = res.rawEvents || globalRawEvents;
-                    localStorage.setItem('school_schedule_local_cache', JSON.stringify({ rawEvents: globalRawEvents, holidays: globalHolidays }));
-                    closeModal();
-                    generateAndRenderTable();
+                    pendingSaves--;
+                    if (!res || !res.success) {
+                        globalRawEvents = before; generateAndRenderTable(); saveNote('', 'ok');
+                        alert((res && res.error) || '저장하지 못했습니다.'); return;
+                    }
+                    // 다른 저장이 아직 진행 중이면 화면은 그대로 두고, 마지막 결과로 맞춤
+                    if (!pendingSaves) {
+                        globalRawEvents = res.rawEvents || globalRawEvents;
+                        try { localStorage.setItem('school_schedule_local_cache', JSON.stringify({ rawEvents: globalRawEvents, holidays: globalHolidays })); } catch (e) { /* 용량 초과 무시 */ }
+                        generateAndRenderTable();
+                        saveNote('✔ 저장했어요', 'ok');
+                    }
                 })
-                .withFailureHandler(err => { showLoading(false); alert('통신 오류: ' + err); })
+                .withFailureHandler(err => { pendingSaves--; globalRawEvents = before; generateAndRenderTable(); saveNote('', 'ok'); alert('통신 오류: ' + err); })
                 .modifyScheduleData(action, oldData, newData);
         }
 
         function showLoading(show) { document.getElementById('loading').style.display = show ? 'flex' : 'none'; }
     </script>
-<script src="../assets/js/today-scroll.js?v=20261223k"></script>
-<script src="../assets/js/xlsx-lite.js?v=20261223k"></script>
-<script src="../assets/js/gsheet-export.js?v=20261223k"></script>
+<script src="../assets/js/today-scroll.js?v=20261224l"></script>
+<script src="../assets/js/xlsx-lite.js?v=20261224l"></script>
+<script src="../assets/js/gsheet-export.js?v=20261224l"></script>
 <script>
 // ======================= 내보내기 (엑셀 / 구글 스프레드시트) — 강좌별 시간표 조회와 같은 3시트 =======================
 //  시트1 달력(화면 모양) · 시트2 목록(날짜/반/교시/강좌이름) · 시트3 주간 시간표(주·기간 × 요일·교시, 칸에는 일정 이름)

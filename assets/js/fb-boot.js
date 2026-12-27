@@ -4,6 +4,22 @@
  * 주의: 각 화면(iframe)에서 만든 {…} 객체는 바깥 틀의 Firebase 입장에서는 "다른 창에서 만든 객체"라서
  *       저장할 때 "data must be an object, but it was a custom object" 오류가 납니다.
  *       그래서 저장 함수(set/update/add/batch)로 들어가는 값을 바깥 틀의 객체로 바꿔 주는 보정을 한 번만 겁니다. */
+// 브라우저 저장 공간(localStorage)이 꽉 차도 화면이 멈추지 않게: 저장이 실패하면 이 사이트가 만든 '자료 사본'을 비우고 한 번 더 시도,
+//  그래도 안 되면 저장만 건너뜀(자료는 다음에 서버에서 다시 받음). 꽉 찬 상태에서 페이지가 로딩 화면에 멈추던 문제를 막음.
+(function () {
+  try {
+    var S = window.Storage && Storage.prototype; if (!S || S.__gpSafe) return; S.__gpSafe = true;
+    var orig = S.setItem, CACHE = /^(gp_c_|school_schedule_local_cache$|.*_local_cache$)/;
+    var isQuota = function (e) { return e && (e.code === 22 || e.code === 1014 || /quota/i.test(e.name + ' ' + e.message)); };
+    S.setItem = function (k, v) {
+      try { return orig.call(this, k, v); } catch (e) {
+        if (!isQuota(e)) throw e;
+        try { for (var i = this.length - 1; i >= 0; i--) { var kk = this.key(i); if (kk !== k && CACHE.test(kk)) this.removeItem(kk); } return orig.call(this, k, v); }
+        catch (e2) { try { console.warn('저장 공간이 부족해 저장을 건너뜀:', k); } catch (e3) { /* 무시 */ } }
+      }
+    };
+  } catch (e) { /* 무시 */ }
+})();
 (function () {
   var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
   // 값을 P(바깥 창)의 객체·배열·날짜로 다시 만든다. 참조·Timestamp·FieldValue 같은 Firebase 객체는 그대로 둔다.
